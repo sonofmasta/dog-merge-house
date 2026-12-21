@@ -1217,6 +1217,122 @@
       line-height: 1.7;
     }
     .house-tip b { color: #4e4036; }
+    /* Name overlay */
+    .name-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(61, 44, 34, 0.35);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1200;
+    }
+    .name-overlay.show { display: flex; }
+    .name-card {
+      width: min(520px, 100%);
+      background: #fffaf2;
+      border: 1px solid #eadbc6;
+      border-radius: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+      padding: 28px;
+      text-align: center;
+    }
+    .name-card-paw {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      background: linear-gradient(180deg, #f3a47f, var(--accent));
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      box-shadow: 0 8px 18px rgba(224,122,79,0.3);
+    }
+    .name-card h2 {
+      font-family: 'Baloo 2', cursive;
+      font-size: 34px;
+      margin: 0;
+      color: #3b2a1f;
+      line-height: 1.1;
+    }
+    .name-card p {
+      margin: 10px 0 0;
+      color: #7a6658;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+    .name-form {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+    }
+    .name-input {
+      flex: 1;
+      min-width: 0;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #dcccb8;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    .name-input:focus { border-color: #d4a87a; box-shadow: 0 0 0 4px rgba(224,122,79,0.1); }
+    .name-submit {
+      font-family: 'Baloo 2', cursive;
+      font-size: 18px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ef8f65, var(--accent));
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(224,122,79,0.3);
+      white-space: nowrap;
+    }
+    .name-submit:hover { transform: translateY(-1px); }
+    .name-note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #8a786a;
+      line-height: 1.7;
+    }
+    .name-error {
+      margin-top: 10px;
+      min-height: 20px;
+      font-size: 13px;
+      color: #c45a45;
+      font-weight: 700;
+    }
+    .player-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #e6d8c5;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #6f5f52;
+    }
+    .player-badge b { color: #3d2c22; }
+    .switch-player-btn {
+      background: none;
+      border: none;
+      color: #b06a54;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+      font-family: 'Nunito', sans-serif;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -1230,7 +1346,7 @@
       font-weight: 700;
       font-size: 14px;
       box-shadow: 0 10px 28px rgba(0,0,0,0.22);
-      z-index: 1000;
+      z-index: 1300;
       opacity: 0;
       pointer-events: none;
       transition: all 0.25s ease;
@@ -1299,6 +1415,10 @@
       </div>
     </div>
     <div class="header-stats">
+      <div class="player-badge" id="playerBadge" style="display:none;">
+        <span>👤</span> <span>Player:</span> <b id="playerNameLabel"></b>
+        <button class="switch-player-btn" onclick="switchPlayer()">Switch</button>
+      </div>
       <div class="stat-pill">Dogs <b id="statDogs">0</b></div>
       <div class="stat-pill">In house <b id="statHouse">0</b></div>
       <div class="stat-pill">Merges <b id="statMerges">0</b></div>
@@ -1502,6 +1622,20 @@
     Real dog photos are fetched live from the <a href="https://dog.ceo/dog-api/" target="_blank" rel="noopener">Dog CEO API</a>. Your dogs are saved in this browser.
   </footer>
 
+  <div class="name-overlay show" id="nameOverlay">
+    <div class="name-card">
+      <div class="name-card-paw">🐾</div>
+      <h2>Who's playing?</h2>
+      <p>Enter your name to continue your dog house, or start a new one.</p>
+      <form class="name-form" id="nameForm" onsubmit="submitName(event)">
+        <input class="name-input" id="nameInput" type="text" maxlength="24" placeholder="Your name" autocomplete="nickname" />
+        <button class="name-submit" type="submit">Let's go</button>
+      </form>
+      <div class="name-error" id="nameError"></div>
+      <div class="name-note">If you've played before, use the same name to pick up where you left off.</div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
   <script>
     // -------------------------
@@ -1538,6 +1672,10 @@
     const NAME_POOL_B = ['Fluff','Paws','Snout','Woof','Beans','Tail','Fuzz','Nugget','Muffin','Sprout','Bark','Cheeks','Doodle','Toes','Bug','Whisk','Joy','Goober'];
 
     const STORAGE_KEY = 'dog-merge-house-v1';
+    const PROFILE_PREFIX = 'dog-merge-house-v1:user:';
+    const LAST_PLAYER_KEY = 'dog-merge-house-v1:last-player';
+
+    let currentPlayerName = null;
 
     let state = {
       dogs: [],          // {id, name, breedLabel, breedApi, image, parentA, parentB, isMerge, createdAt}
@@ -1555,13 +1693,25 @@
       return 'd_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
     }
 
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    function normalizeName(name) {
+      return String(name || '').trim().replace(/\s+/g, ' ');
     }
 
-    function loadState() {
+    function profileKey(name) {
+      return PROFILE_PREFIX + normalizeName(name).toLowerCase();
+    }
+
+    function saveState() {
+      if (!currentPlayerName) return;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        localStorage.setItem(profileKey(currentPlayerName), JSON.stringify(state));
+        localStorage.setItem(LAST_PLAYER_KEY, currentPlayerName);
+      } catch (e) { /* ignore */ }
+    }
+
+    function loadStateForName(name) {
+      try {
+        const raw = localStorage.getItem(profileKey(name));
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.dogs)) {
@@ -1571,13 +1721,29 @@
             merges: typeof parsed.merges === 'number' ? parsed.merges : 0,
             lastMergeId: parsed.lastMergeId || null
           };
-          // clean houseIds of missing dogs
           const known = new Set(state.dogs.map(d => d.id));
           state.houseIds = state.houseIds.filter(id => known.has(id));
           return true;
         }
       } catch (e) { /* ignore */ }
       return false;
+    }
+
+    function loadLegacyState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.dogs)) {
+          return {
+            dogs: parsed.dogs || [],
+            houseIds: Array.isArray(parsed.houseIds) ? parsed.houseIds : [],
+            merges: typeof parsed.merges === 'number' ? parsed.merges : 0,
+            lastMergeId: parsed.lastMergeId || null
+          };
+        }
+      } catch (e) { /* ignore */ }
+      return null;
     }
 
     function getDog(id) { return state.dogs.find(d => d.id === id) || null; }
@@ -1684,29 +1850,10 @@
     }
 
     function dogPhotoHTML(dog, className, alt) {
-      // For merged dogs, show split of parent images when available
-      if (dog.isMerge && dog.parentImageA && dog.parentImageB) {
-        return `
-          <div class="${className}">
-            <div class="split">
-              <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(alt)} left parent" loading="lazy">
-              <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(alt)} right parent" loading="lazy">
-              <div class="blend-line"></div>
-            </div>
-          </div>`;
-      }
       return `<img class="${className}" src="${escapeHtml(dog.image)}" alt="${escapeHtml(alt)}" loading="lazy">`;
     }
 
     function dogPhotoInnerHTML(dog, alt) {
-      if (dog.isMerge && dog.parentImageA && dog.parentImageB) {
-        return `
-          <div class="split">
-            <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(alt)} left parent" loading="lazy">
-            <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(alt)} right parent" loading="lazy">
-            <div class="blend-line"></div>
-          </div>`;
-      }
       return `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(alt)}" loading="lazy">`;
     }
 
@@ -1724,16 +1871,10 @@
       grid.innerHTML = dogs.map(dog => {
         const selClass = dog.id === selectedA ? 'selected-a' : (dog.id === selectedB ? 'selected-b' : '');
         const inHouse = isInHouse(dog.id);
-        const badge = dog.isMerge ? 'Merged' : 'Adopted';
+        const badge = dog.isMerge ? 'Mix' : 'Adopted';
         const houseBtnClass = inHouse ? 'card-btn remove-house' : 'card-btn house-btn';
         const houseBtnLabel = inHouse ? 'Remove' : 'To house';
-        const photo = dog.isMerge && dog.parentImageA && dog.parentImageB
-          ? `<div class="split">
-               <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(dog.name)} parent A" loading="lazy">
-               <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(dog.name)} parent B" loading="lazy">
-               <div class="blend-line"></div>
-             </div>`
-          : `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}" loading="lazy">`;
+        const photo = `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}" loading="lazy">`;
 
         return `
           <div class="dog-card ${selClass} ${inHouse ? 'in-house' : ''}" onclick="selectDog('${dog.id}')" title="Click to select for merging">
@@ -1762,15 +1903,7 @@
         return;
       }
       slotEl.className = 'merge-slot filled';
-      const photo = dog.isMerge && dog.parentImageA && dog.parentImageB
-        ? `<div class="slot-dog-photo" style="overflow:hidden; position:relative; padding:0;">
-             <div class="split" style="position:absolute;inset:0;">
-               <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(0 0,58% 0,42% 100%,0 100%);">
-               <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%);">
-               <div class="blend-line" style="position:absolute;top:-5%;left:48%;width:8px;height:110%;background:linear-gradient(90deg,transparent,rgba(255,250,242,0.9),transparent);transform:skewX(-6deg);filter:blur(1.5px);"></div>
-             </div>
-           </div>`
-        : `<img class="slot-dog-photo" src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}">`;
+      const photo = `<img class="slot-dog-photo" src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}">`;
       slotEl.innerHTML = `
         <span class="slot-label">${label}</span>
         <button class="slot-clear" onclick="clearSlot('${label === 'Parent A' ? 'a' : 'b'}')" title="Remove">×</button>
@@ -1807,16 +1940,7 @@
       }
 
       wrap.classList.add('has-result');
-      if (dog.parentImageA && dog.parentImageB) {
-        photo.innerHTML = `
-          <div class="result-split">
-            <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(dog.name)} parent A">
-            <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(dog.name)} parent B">
-            <div class="blend-line"></div>
-          </div>`;
-      } else {
-        photo.innerHTML = `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
-      }
+      photo.innerHTML = `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
       name.textContent = dog.name;
       breed.textContent = dog.breedLabel;
       desc.textContent = dogDescription(dog);
@@ -1834,12 +1958,7 @@
       list.innerHTML = dogs.map(dog => {
         const rs = roomDogStates[dog.id];
         const status = rs ? actionLabel(rs.action) : 'Hanging out';
-        const photo = (dog.isMerge && dog.parentImageA && dog.parentImageB)
-          ? `<div class="house-item-split">
-               <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="">
-               <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="">
-             </div>`
-          : `<img class="house-item-photo" src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}">`;
+        const photo = `<img class="house-item-photo" src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}">`;
         return `
           <div class="house-item">
             ${photo}
@@ -1964,31 +2083,56 @@
       }
     }
 
-    function doMerge() {
+    function sourceBreedApi(dog) {
+      if (!dog) return null;
+      if (dog.breedApi) return dog.breedApi;
+      // For mixes, try to inherit from a parent
+      const parents = [getDog(dog.parentA), getDog(dog.parentB)].filter(Boolean);
+      const apis = parents.map(sourceBreedApi).filter(Boolean);
+      return apis.length ? randomFrom(apis) : null;
+    }
+
+    async function doMerge() {
       const a = getDog(selectedA);
       const b = getDog(selectedB);
       if (!a || !b || a.id === b.id) return;
 
-      // Create merged dog
+      const btn = document.getElementById('mergeBtn');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Merging...';
+
+      // Pick a source breed for a fresh real photo (one parent lineage)
+      const apiA = sourceBreedApi(a);
+      const apiB = sourceBreedApi(b);
+      const chosenApi = randomFrom([apiA, apiB].filter(Boolean)) || apiA || apiB || null;
+
+      let image = Math.random() < 0.5 ? a.image : b.image; // fallback
+      if (chosenApi) {
+        try {
+          image = await fetchBreedImage(chosenApi);
+        } catch (e) {
+          // fallback to one of the parent photos
+          image = Math.random() < 0.5 ? a.image : b.image;
+        }
+      }
+
       const name = blendNames(a.name, b.name);
       const breedLabel = blendBreedLabels(a.breedLabel, b.breedLabel);
-      // Use the two parent images as the split visual; pick one as the canonical "image" too
-      const canonical = Math.random() < 0.5 ? a.image : b.image;
       const dog = {
         id: uid(),
         name: name,
         breedLabel: breedLabel,
-        breedApi: null,
-        image: canonical,
+        breedApi: chosenApi,
+        image: image,
         parentA: a.id,
         parentB: b.id,
-        parentImageA: a.image,
-        parentImageB: b.image,
+        parentNameA: a.name,
+        parentNameB: b.name,
         isMerge: true,
         createdAt: Date.now()
       };
 
-      // Fun little variation: 30% chance give a cute suffix
       if (Math.random() < 0.25) {
         const suffixes = [' Jr.', ', the Mix', ' Bean', ' Pup'];
         dog.name = name + randomFrom(suffixes);
@@ -2005,8 +2149,10 @@
       saveState();
       renderAll();
 
-      // A little celebration
-      showToast(`✨ You merged a new dog: ${dog.name}!`);
+      btn.textContent = originalText;
+      // renderAll will re-disable merge button based on slots
+
+      showToast(`You created a new dog: ${dog.name}!`);
       burstConfetti();
     }
 
@@ -2414,6 +2560,103 @@
     }
 
     // -------------------------
+    // Player / Name
+    // -------------------------
+    function showNameOverlay(prefill) {
+      const overlay = document.getElementById('nameOverlay');
+      const input = document.getElementById('nameInput');
+      const err = document.getElementById('nameError');
+      err.textContent = '';
+      overlay.classList.add('show');
+      if (prefill) input.value = prefill;
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function hideNameOverlay() {
+      document.getElementById('nameOverlay').classList.remove('show');
+    }
+
+    function setPlayerName(name) {
+      currentPlayerName = normalizeName(name);
+      const badge = document.getElementById('playerBadge');
+      const label = document.getElementById('playerNameLabel');
+      label.textContent = currentPlayerName;
+      badge.style.display = 'inline-flex';
+    }
+
+    function resetGameState() {
+      state = { dogs: [], houseIds: [], merges: 0, lastMergeId: null };
+      selectedA = null;
+      selectedB = null;
+      activeFilter = 'all';
+      roomDogStates = {};
+      // clear room DOM
+      const layer = document.getElementById('roomDogsLayer');
+      if (layer) layer.innerHTML = '';
+    }
+
+    async function submitName(e) {
+      e.preventDefault();
+      const input = document.getElementById('nameInput');
+      const err = document.getElementById('nameError');
+      const name = normalizeName(input.value);
+      if (!name) {
+        err.textContent = 'Please enter a name.';
+        input.focus();
+        return;
+      }
+      if (name.length < 2) {
+        err.textContent = 'Name is a bit too short (2+ characters).';
+        input.focus();
+        return;
+      }
+
+      const existed = !!localStorage.getItem(profileKey(name));
+      setPlayerName(name);
+      localStorage.setItem(LAST_PLAYER_KEY, currentPlayerName);
+
+      resetGameState();
+      let loaded = loadStateForName(currentPlayerName);
+
+      // Migrate legacy single-save data to the first named profile if no profile existed
+      if (!loaded) {
+        const legacy = loadLegacyState();
+        if (legacy && legacy.dogs && legacy.dogs.length > 0) {
+          state = legacy;
+          const known = new Set(state.dogs.map(d => d.id));
+          state.houseIds = (state.houseIds || []).filter(id => known.has(id));
+          loaded = true;
+          saveState();
+          // keep legacy key as-is (harmless), but we've migrated
+        }
+      }
+
+      if (!loaded) {
+        await seedAndStartFresh();
+        showToast(`Welcome, ${currentPlayerName}! Your new dog house is ready.`);
+      } else {
+        renderAll();
+        requestAnimationFrame(() => {
+          syncRoomDogs(true);
+          state.houseIds.forEach(id => {
+            const rs = ensureRoomState(id);
+            rs.nextDecision = Date.now() + 800 + Math.random() * 1500;
+          });
+        });
+        showToast(existed ? `Welcome back, ${currentPlayerName}!` : `Welcome, ${currentPlayerName}! (Your saved dogs were restored.)`);
+      }
+
+      hideNameOverlay();
+    }
+
+    function switchPlayer() {
+      // Save current progress before switching
+      saveState();
+      showNameOverlay('');
+      document.getElementById('nameError').textContent = 'Enter a name to switch players.';
+    }
+
+    // -------------------------
     // Init
     // -------------------------
     async function seedStarterDogs() {
@@ -2457,38 +2700,33 @@
       return dogs;
     }
 
-    async function init() {
-      renderBreedSelect();
-      const hadState = loadState();
-
-      if (!hadState || state.dogs.length === 0) {
-        // Show loading-ish state
-        document.getElementById('dogGrid').innerHTML = '<div class="empty-collection">Fetching your starter dogs...</div>';
-        const starters = await seedStarterDogs();
-        state.dogs = starters;
-        // Put one dog in the house as a nice demo
-        if (state.dogs[0]) {
-          state.houseIds = [state.dogs[0].id];
-        }
-        saveState();
-      }
-
-      // If there are dogs but lastMergeId points to nothing, clear it
-      if (state.lastMergeId && !getDog(state.lastMergeId)) state.lastMergeId = null;
-
+    async function seedAndStartFresh() {
+      document.getElementById('dogGrid').innerHTML = '<div class="empty-collection">Fetching your starter dogs...</div>';
+      const starters = await seedStarterDogs();
+      state.dogs = starters;
+      state.houseIds = starters[0] ? [starters[0].id] : [];
+      state.merges = 0;
+      state.lastMergeId = null;
+      saveState();
       renderAll();
-
-      // Position room dogs after layout
       requestAnimationFrame(() => {
         syncRoomDogs(true);
-        // Give initial actions
         state.houseIds.forEach(id => {
           const rs = ensureRoomState(id);
           rs.nextDecision = Date.now() + 800 + Math.random() * 1500;
         });
       });
+    }
 
+    async function init() {
+      renderBreedSelect();
+      renderAll();
       requestAnimationFrame(roomTick);
+
+      // Prefill last player name if any
+      let last = '';
+      try { last = localStorage.getItem(LAST_PLAYER_KEY) || ''; } catch (e) {}
+      showNameOverlay(last);
     }
 
     init();
