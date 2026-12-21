@@ -1,0 +1,2497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dog Merge House</title>
+  <meta name="description" content="Merge different dog breeds into one unique dog, then let them live in your house.">
+  <link rel="preconnect" href="https://images.dog.ceo">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fbf3e6;
+      --bg-warm: #f3e3c9;
+      --paper: #fffaf2;
+      --ink: #3d2c22;
+      --muted: #7a6558;
+      --accent: #e07a4f;
+      --accent-dark: #c45f35;
+      --sage: #7fa37a;
+      --sage-dark: #5e825a;
+      --sky: #b9dceb;
+      --gold: #f2c46d;
+      --line: #eadbc6;
+      --shadow: 0 10px 30px rgba(61, 44, 34, 0.10);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #fde9c9 0%, transparent 70%),
+        radial-gradient(800px 400px at 90% 0%, #dcefd8 0%, transparent 70%),
+        var(--bg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Header */
+    .site-header {
+      padding: 28px 24px 10px;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-paw {
+      width: 58px;
+      height: 58px;
+      background: linear-gradient(180deg, #f3a47f, var(--accent));
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      box-shadow: 0 8px 18px rgba(224, 122, 79, 0.35);
+      transform: rotate(-6deg);
+    }
+    .brand h1 {
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 0.95;
+      margin: 0;
+      letter-spacing: -0.5px;
+      color: #3b2a1f;
+    }
+    .brand h1 span { color: var(--accent); }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .header-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--muted);
+      box-shadow: 0 2px 6px rgba(61,44,34,0.04);
+    }
+    .stat-pill b { color: var(--ink); margin-left: 4px; }
+
+    /* Nav */
+    .nav-wrap {
+      max-width: 1280px;
+      margin: 10px auto 0;
+      padding: 0 24px;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: 6px;
+      background: #efe2cd;
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid #e6d6be;
+    }
+    .tab-btn {
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: #7a6658;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab-btn:hover { color: var(--ink); background: rgba(255,255,255,0.5); }
+    .tab-btn.active {
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 4px 10px rgba(61,44,34,0.08);
+    }
+    .tab-icon { font-size: 18px; line-height: 1; }
+
+    /* Main layout */
+    .main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Panels */
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .panel-header {
+      padding: 18px 22px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-family: 'Baloo 2', cursive;
+      font-size: 24px;
+      margin: 0;
+      line-height: 1.1;
+      color: #3b2a1f;
+    }
+    .panel-sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .panel-body { padding: 18px 22px 22px; }
+    /* Merge Lab layout */
+    .lab-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.9fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .merge-stage {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .merge-slot {
+      background: linear-gradient(180deg, #fffdf9, #f7efe2);
+      border: 2px dashed #dcccb4;
+      border-radius: 20px;
+      min-height: 260px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .merge-slot.filled {
+      border-style: solid;
+      border-color: #ead7be;
+      background: linear-gradient(180deg, #fffaf3, #f9f1e5);
+    }
+    .merge-slot.drag-over {
+      border-color: var(--accent);
+      background: #fff3ec;
+      transform: scale(1.01);
+    }
+    .slot-label {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #a08e7d;
+    }
+    .slot-empty-icon {
+      font-size: 42px;
+      margin-bottom: 10px;
+      opacity: 0.45;
+    }
+    .slot-empty-text {
+      color: #9a8778;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .slot-empty-hint {
+      color: #b5a595;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .slot-dog-photo {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 5px solid #fff;
+      box-shadow: 0 8px 20px rgba(61,44,34,0.16);
+      background: #e8dccb;
+      display: block;
+    }
+    .slot-dog-name {
+      font-family: 'Baloo 2', cursive;
+      font-size: 24px;
+      margin: 14px 0 2px;
+      line-height: 1.1;
+    }
+    .slot-dog-breed {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+    .slot-clear {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid #eadbc8;
+      background: #fff;
+      color: #8a7769;
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      line-height: 1;
+    }
+    .slot-clear:hover { background: #fff3ef; color: #d05a45; border-color: #f0d0c8; }
+
+    .merge-mid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 0;
+    }
+    .merge-plus {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #f6ead8;
+      border: 2px solid #eadbc6;
+      display: grid;
+      place-items: center;
+      font-family: 'Baloo 2', cursive;
+      font-size: 30px;
+      color: #a4866f;
+      line-height: 1;
+    }
+    .merge-btn {
+      font-family: 'Baloo 2', cursive;
+      font-size: 20px;
+      padding: 14px 26px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ef8f65, var(--accent));
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(224,122,79,0.35);
+      transition: all 0.2s ease;
+      min-width: 140px;
+    }
+    .merge-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(224,122,79,0.4); }
+    .merge-btn:active:not(:disabled) { transform: translateY(0); }
+    .merge-btn:disabled {
+      background: #dccfc0;
+      color: #9a8b7d;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .merge-hint {
+      font-size: 12px;
+      color: #9a8778;
+      text-align: center;
+      line-height: 1.5;
+      max-width: 160px;
+    }
+
+    /* Result */
+    .result-wrap {
+      background: linear-gradient(180deg, #f9f6ef, #f3ede2);
+      border: 1px solid #e9dcc8;
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      min-height: 170px;
+    }
+    .result-wrap.has-result {
+      background: linear-gradient(180deg, #fff9ef, #fdf1df);
+      border-color: #f0d9b8;
+    }
+    .result-photo-frame {
+      width: 140px;
+      height: 140px;
+      min-width: 140px;
+      border-radius: 28px;
+      background: #ece2d2;
+      border: 4px solid #fff;
+      box-shadow: 0 8px 20px rgba(61,44,34,0.12);
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .result-photo-frame .empty-paw { font-size: 44px; opacity: 0.35; }
+    .result-split {
+      position: absolute;
+      inset: 0;
+    }
+    .result-split img {
+      position: absolute;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .result-split .left-half {
+      left: 0;
+      clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%);
+    }
+    .result-split .right-half {
+      left: 0;
+      clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%);
+    }
+    .result-split .blend-line {
+      position: absolute;
+      top: -5%;
+      left: 48%;
+      width: 10px;
+      height: 110%;
+      background: linear-gradient(90deg, transparent, rgba(255,250,242,0.9), transparent);
+      transform: skewX(-6deg);
+      filter: blur(2px);
+    }
+    .result-info { flex: 1; min-width: 0; }
+    .result-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #a4855f;
+      margin-bottom: 6px;
+    }
+    .result-name {
+      font-family: 'Baloo 2', cursive;
+      font-size: 30px;
+      margin: 0;
+      line-height: 1.1;
+      color: #3b2a1f;
+    }
+    .result-breed {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+      text-transform: capitalize;
+    }
+    .result-desc {
+      margin: 10px 0 0;
+      color: #7a6658;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .result-actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary {
+      background: var(--sage);
+      color: white;
+      box-shadow: 0 4px 10px rgba(127,163,122,0.3);
+    }
+    .btn-primary:hover { background: var(--sage-dark); transform: translateY(-1px); }
+    .btn-secondary {
+      background: #fff;
+      color: var(--ink);
+      border-color: #e4d5c1;
+    }
+    .btn-secondary:hover { background: #faf5ee; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    /* Adopt panel */
+    .adopt-box {
+      background: #f9f4eb;
+      border: 1px solid #eadfcd;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .adopt-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #5e4d41;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .adopt-row {
+      display: flex;
+      gap: 8px;
+    }
+    .adopt-select {
+      flex: 1;
+      min-width: 0;
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #dcccb8;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    .adopt-select:focus { border-color: #d4a87a; box-shadow: 0 0 0 3px rgba(224,122,79,0.1); }
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      white-space: nowrap;
+    }
+    .btn-accent:hover { background: var(--accent-dark); }
+    .adopt-note {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: #8a786a;
+      line-height: 1.6;
+    }
+
+    /* Collection */
+    .collection-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      font-family: 'Nunito', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid #e3d5c2;
+      background: #fff;
+      color: #7a6658;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: #3d2c22;
+      color: #fff;
+      border-color: #3d2c22;
+    }
+    .dog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 16px;
+      min-height: 120px;
+    }
+    .dog-card {
+      background: #fffdfa;
+      border: 1px solid #eadfce;
+      border-radius: 18px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .dog-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 24px rgba(61,44,34,0.10);
+      border-color: #dcc9af;
+    }
+    .dog-card.selected-a { box-shadow: 0 0 0 3px #f0a889, 0 10px 24px rgba(224,122,79,0.15); border-color: #efb89f; }
+    .dog-card.selected-b { box-shadow: 0 0 0 3px #a9c7a4, 0 10px 24px rgba(127,163,122,0.15); border-color: #b7d1b2; }
+    .dog-card.in-house::after {
+      content: '🏠';
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 14px;
+      background: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .card-photo-wrap {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #efe5d6;
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .card-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-photo-wrap .split {
+      position: absolute;
+      inset: 0;
+    }
+    .card-photo-wrap .split img {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;
+    }
+    .card-photo-wrap .split .left-half { clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); }
+    .card-photo-wrap .split .right-half { clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
+    .card-photo-wrap .split .blend-line {
+      position: absolute; top: -5%; left: 48%; width: 8px; height: 110%;
+      background: linear-gradient(90deg, transparent, rgba(255,250,242,0.9), transparent);
+      transform: skewX(-6deg); filter: blur(1.5px);
+    }
+    .card-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(255,250,242,0.95);
+      color: #5e4d41;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .card-name {
+      font-family: 'Baloo 2', cursive;
+      font-size: 18px;
+      line-height: 1.15;
+      margin: 0 2px 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-breed {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-transform: capitalize;
+      min-height: 16px;
+    }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .card-btn {
+      flex: 1;
+      font-family: 'Nunito', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid #e6d9c8;
+      background: #faf6ef;
+      color: #5e4d41;
+      cursor: pointer;
+    }
+    .card-btn:hover { background: #f2e9da; }
+    .card-btn.house-btn { background: #eef5ec; border-color: #d4e3d1; color: #4f6f4b; }
+    .card-btn.house-btn:hover { background: #e3efe0; }
+    .card-btn.remove-house { background: #fff5f2; border-color: #f0d8d2; color: #a05545; }
+
+    .empty-collection {
+      grid-column: 1 / -1;
+      padding: 30px 20px;
+      text-align: center;
+      color: #8a786a;
+      font-weight: 600;
+    }
+    /* House view */
+    .house-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(280px, 0.7fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .room-card { padding: 0; overflow: hidden; }
+    .room-header {
+      padding: 18px 22px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .room-scene {
+      margin: 16px 22px 22px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid #dccdb8;
+      position: relative;
+      height: 540px;
+      background: #f6eddc;
+      user-select: none;
+    }
+    .room-wall {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 62%;
+      background: linear-gradient(180deg, #f7ecd9 0%, #f0e0c8 100%);
+    }
+    .room-wall::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 10px;
+      background: #d8c6ab;
+    }
+    .room-floor {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 38%;
+      background:
+        repeating-linear-gradient(90deg, #d8b98f 0px, #d8b98f 80px, #d1b082 80px, #d1b082 160px);
+    }
+    .room-floor::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.06), transparent 30%);
+    }
+    /* Window */
+    .window {
+      position: absolute;
+      top: 50px;
+      right: 80px;
+      width: 170px;
+      height: 130px;
+      background: linear-gradient(180deg, #cfeaf6, #eaf7fb);
+      border: 8px solid #e8dcc8;
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 2px #cdbfa6;
+      overflow: hidden;
+    }
+    .window::before, .window::after {
+      content: '';
+      position: absolute;
+      background: #e8dcc8;
+    }
+    .window::before { width: 6px; height: 100%; left: 50%; top: 0; transform: translateX(-50%); }
+    .window::after { height: 6px; width: 100%; top: 50%; left: 0; transform: translateY(-50%); }
+    .window-cloud {
+      position: absolute;
+      background: rgba(255,255,255,0.8);
+      border-radius: 999px;
+      height: 20px;
+    }
+    .window-cloud.c1 { width: 60px; top: 25px; left: 15px; }
+    .window-cloud.c2 { width: 45px; top: 55px; right: 18px; height: 16px; }
+    .window-sill {
+      position: absolute;
+      top: 180px;
+      right: 68px;
+      width: 194px;
+      height: 12px;
+      background: #dcccae;
+      border-radius: 4px;
+    }
+    /* Rug */
+    .rug {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(520px, 70%);
+      height: 110px;
+      background: #c97d6a;
+      border-radius: 999px;
+      border: 8px solid #d99584;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    }
+    .rug::before {
+      content: '';
+      position: absolute;
+      inset: 14px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-radius: 999px;
+    }
+    /* Couch */
+    .couch {
+      position: absolute;
+      bottom: 110px;
+      left: 60px;
+      width: 260px;
+      height: 120px;
+    }
+    .couch-back {
+      position: absolute;
+      bottom: 28px; left: 10px; right: 10px;
+      height: 85px;
+      background: #7a9a8a;
+      border-radius: 24px 24px 8px 8px;
+    }
+    .couch-arm {
+      position: absolute;
+      bottom: 28px;
+      width: 44px;
+      height: 72px;
+      background: #6d8d7d;
+      border-radius: 18px;
+      z-index: 2;
+    }
+    .couch-arm.left { left: 0; }
+    .couch-arm.right { right: 0; }
+    .couch-seat {
+      position: absolute;
+      bottom: 20px; left: 20px; right: 20px;
+      height: 38px;
+      background: #8ba99a;
+      border-radius: 10px;
+      z-index: 3;
+    }
+    .couch-base {
+      position: absolute;
+      bottom: 0; left: 15px; right: 15px;
+      height: 24px;
+      background: #6b5a4b;
+      border-radius: 0 0 8px 8px;
+    }
+    .couch-cushion {
+      position: absolute;
+      bottom: 52px;
+      width: 70px; height: 44px;
+      background: #8fb0a0;
+      border-radius: 16px;
+      z-index: 1;
+    }
+    .couch-cushion.c1 { left: 55px; }
+    .couch-cushion.c2 { right: 55px; }
+    /* Plant */
+    .plant {
+      position: absolute;
+      bottom: 110px;
+      right: 290px;
+      width: 80px;
+      height: 150px;
+    }
+    .plant-pot {
+      position: absolute;
+      bottom: 0; left: 12px;
+      width: 56px; height: 50px;
+      background: #c96f58;
+      border-radius: 4px 4px 10px 10px;
+      clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+    }
+    .plant-pot::before {
+      content: '';
+      position: absolute;
+      top: -8px; left: -4px; right: -4px;
+      height: 16px;
+      background: #b85f49;
+      border-radius: 4px;
+    }
+    .plant-leaf {
+      position: absolute;
+      background: #6a9a64;
+      border-radius: 100% 0 100% 0;
+    }
+    .plant-leaf.l1 { width: 50px; height: 70px; bottom: 55px; left: 15px; transform: rotate(-15deg); }
+    .plant-leaf.l2 { width: 45px; height: 65px; bottom: 65px; left: 0px; transform: rotate(-45deg); background: #7aaa72; }
+    .plant-leaf.l3 { width: 45px; height: 65px; bottom: 60px; right: 0px; transform: scaleX(-1) rotate(-35deg); background: #5f8d59; }
+    .plant-leaf.l4 { width: 38px; height: 55px; bottom: 85px; left: 22px; transform: rotate(-5deg); background: #82b37a; }
+    /* Lamp */
+    .lamp {
+      position: absolute;
+      bottom: 110px;
+      left: 360px;
+      width: 70px;
+      height: 180px;
+    }
+    .lamp-shade {
+      position: absolute;
+      top: 0; left: 0;
+      width: 70px; height: 60px;
+      background: #f0d79a;
+      clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+      border-radius: 6px;
+    }
+    .lamp-shade::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 10%; right: 10%;
+      height: 10px;
+      background: #f6e6b8;
+      border-radius: 999px;
+    }
+    .lamp-stem {
+      position: absolute;
+      top: 58px; left: 50%;
+      width: 6px; height: 90px;
+      background: #c4a87a;
+      transform: translateX(-50%);
+    }
+    .lamp-base {
+      position: absolute;
+      bottom: 0; left: 15px;
+      width: 40px; height: 10px;
+      background: #c4a87a;
+      border-radius: 999px;
+    }
+    /* Bowl */
+    .bowl-area {
+      position: absolute;
+      bottom: 35px;
+      right: 90px;
+      width: 110px;
+      height: 50px;
+      z-index: 5;
+    }
+    .bowl {
+      position: absolute;
+      bottom: 0; left: 10px;
+      width: 70px; height: 28px;
+      background: #d96b5a;
+      border-radius: 4px 4px 20px 20px;
+    }
+    .bowl::before {
+      content: '';
+      position: absolute;
+      top: -6px; left: -5px; right: -5px;
+      height: 12px;
+      background: #c45a4a;
+      border-radius: 6px;
+    }
+    .bowl-food {
+      position: absolute;
+      top: -14px; left: 8px; right: 8px;
+      height: 14px;
+      background: #8a6040;
+      border-radius: 999px;
+    }
+    .bowl-label {
+      position: absolute;
+      bottom: 2px;
+      right: 0;
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(61,44,34,0.35);
+      letter-spacing: 0.5px;
+    }
+    /* Picture frame */
+    .picture {
+      position: absolute;
+      top: 60px;
+      left: 90px;
+      width: 100px;
+      height: 80px;
+      background: #dcefd8;
+      border: 7px solid #d8c8a8;
+      border-radius: 4px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+    }
+    .picture::after {
+      content: '';
+      position: absolute;
+      top: 18px; left: 20px;
+      width: 24px; height: 24px;
+      background: #f2d06a;
+      border-radius: 50%;
+    }
+    .picture-mountain {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 35px;
+      background: #8ab08a;
+      clip-path: polygon(0 100%, 0 60%, 30% 10%, 55% 55%, 75% 25%, 100% 70%, 100% 100%);
+    }
+    /* Dogs in room */
+    .room-dogs-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .room-dog {
+      position: absolute;
+      width: 110px;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: filter 0.2s;
+    }
+    .room-dog:hover { filter: brightness(1.03); }
+    .room-dog-inner {
+      position: relative;
+      width: 100%;
+      transform-origin: 50% 100%;
+      animation: idleBob 2.4s ease-in-out infinite;
+    }
+    .room-dog.walking .room-dog-inner {
+      animation: walkBob 0.45s ease-in-out infinite;
+    }
+    .room-dog.sleeping .room-dog-inner {
+      animation: sleepBreath 2.8s ease-in-out infinite;
+    }
+    .room-dog.barking .room-dog-inner {
+      animation: barkJump 0.25s ease-in-out 2;
+    }
+    .room-dog.excited .room-dog-inner {
+      animation: excitedWiggle 0.35s ease-in-out 3;
+    }
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(0deg); }
+    }
+    @keyframes walkBob {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      25% { transform: translateY(-5px) rotate(-3deg); }
+      50% { transform: translateY(0) rotate(2deg); }
+      75% { transform: translateY(-5px) rotate(3deg); }
+    }
+    @keyframes sleepBreath {
+      0%, 100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.03, 0.97) translateY(2px); }
+    }
+    @keyframes barkJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.04); }
+    }
+    @keyframes excitedWiggle {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      25% { transform: rotate(-6deg) translateY(-4px); }
+      75% { transform: rotate(6deg) translateY(-4px); }
+    }
+    .room-dog-photo-wrap {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      box-shadow: 0 6px 16px rgba(61,44,34,0.22);
+      overflow: hidden;
+      background: #e8dccb;
+      position: relative;
+    }
+    .room-dog-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+    .room-dog.facing-left .room-dog-photo-wrap img { transform: scaleX(-1); }
+    .room-dog-photo-wrap .split { position: absolute; inset: 0; }
+    .room-dog-photo-wrap .split img { position: absolute; top:0;left:0;width:100%;height:100%;object-fit:cover; }
+    .room-dog-photo-wrap .split .left-half { clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); }
+    .room-dog-photo-wrap .split .right-half { clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
+    .room-dog-photo-wrap .split .blend-line {
+      position:absolute; top:-5%; left:48%; width:7px; height:110%;
+      background: linear-gradient(90deg, transparent, rgba(255,250,242,0.95), transparent);
+      transform: skewX(-6deg); filter: blur(1px);
+    }
+    .room-dog-shadow {
+      width: 70px;
+      height: 14px;
+      background: rgba(61,44,34,0.18);
+      border-radius: 999px;
+      margin: -2px auto 0;
+      filter: blur(2px);
+      transition: all 0.3s;
+    }
+    .room-dog.walking .room-dog-shadow { transform: scaleX(0.9); }
+    .room-dog.sleeping .room-dog-shadow { transform: scaleX(1.1); }
+    .room-dog-tag {
+      margin: 6px auto 0;
+      background: rgba(255,250,242,0.96);
+      color: #4a3a30;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-align: center;
+      width: fit-content;
+      max-width: 110px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      border: 1px solid rgba(234,219,198,0.8);
+    }
+    .speech-bubble {
+      position: absolute;
+      bottom: 118px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px) scale(0.9);
+      background: #fff;
+      color: #4a3a30;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 14px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      border: 1px solid #efe3d2;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 10px; height: 10px;
+      background: #fff;
+      border-right: 1px solid #efe3d2;
+      border-bottom: 1px solid #efe3d2;
+    }
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+    .zzz {
+      position: absolute;
+      top: -10px;
+      right: 0px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #7a8fb0;
+      opacity: 0;
+      animation: none;
+      pointer-events: none;
+    }
+    .room-dog.sleeping .zzz {
+      opacity: 1;
+      animation: zzzFloat 2s ease-in-out infinite;
+    }
+    @keyframes zzzFloat {
+      0% { transform: translate(0,0) scale(0.8); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translate(14px, -24px) scale(1.2); opacity: 0; }
+    }
+    .heart-puff {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      font-size: 22px;
+      pointer-events: none;
+      animation: heartUp 1s ease-out forwards;
+      z-index: 10;
+    }
+    @keyframes heartUp {
+      0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translate(-50%, -60px) scale(1.2); opacity: 0; }
+    }
+
+    /* House sidebar */
+    .house-sidebar { padding: 0; display: flex; flex-direction: column; }
+    .house-sidebar .panel-body { flex: 1; display: flex; flex-direction: column; }
+    .house-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      max-height: 420px;
+      padding-right: 4px;
+    }
+    .house-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: #fbf7f0;
+      border: 1px solid #eee4d4;
+      border-radius: 14px;
+    }
+    .house-item-photo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #e8dccb;
+      flex-shrink: 0;
+    }
+    .house-item-split {
+      width: 48px; height: 48px; border-radius: 12px; overflow: hidden; position: relative; flex-shrink: 0; background: #e8dccb;
+    }
+    .house-item-split img { position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; }
+    .house-item-split .left-half { clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); }
+    .house-item-split .right-half { clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
+    .house-item-info { flex: 1; min-width: 0; }
+    .house-item-name {
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .house-item-status {
+      font-size: 11px;
+      color: #8a786a;
+      font-weight: 600;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .house-item-btn {
+      font-family: 'Nunito', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #ecdcd6;
+      background: #fff8f6;
+      color: #a05545;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .house-item-btn:hover { background: #fdeeea; }
+    .house-empty {
+      padding: 24px 16px;
+      text-align: center;
+      color: #8a786a;
+      font-size: 14px;
+      line-height: 1.7;
+      background: #fbf7f0;
+      border: 1px dashed #e5d8c6;
+      border-radius: 14px;
+    }
+    .house-tip {
+      margin-top: 16px;
+      padding: 14px;
+      background: #f3efe7;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #6f5f52;
+      line-height: 1.7;
+    }
+    .house-tip b { color: #4e4036; }
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #3d2c22;
+      color: #fffaf2;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      max-width: min(560px, calc(100vw - 48px));
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Footer */
+    .footer {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px 30px;
+      color: #8a786a;
+      font-size: 13px;
+      text-align: center;
+      line-height: 1.7;
+    }
+    .footer a { color: #a06048; }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .lab-layout, .house-layout { grid-template-columns: 1fr; }
+      .room-scene { height: 480px; }
+    }
+    @media (max-width: 800px) {
+      .merge-stage { grid-template-columns: 1fr; gap: 10px; }
+      .merge-mid { flex-direction: row; justify-content: center; padding: 4px 0; }
+      .merge-hint { max-width: none; }
+      .merge-slot { min-height: 220px; }
+      .result-wrap { flex-direction: column; text-align: center; }
+      .result-actions { justify-content: center; }
+      .site-header { padding-top: 20px; }
+      .room-scene { height: 420px; margin: 14px 14px 16px; }
+      .room-header { padding: 16px 16px 0; }
+      .window { right: 30px; width: 120px; height: 95px; top: 40px; }
+      .window-sill { right: 20px; width: 140px; top: 135px; }
+      .couch { left: 20px; transform: scale(0.85); transform-origin: bottom left; }
+      .plant { right: 180px; transform: scale(0.85); transform-origin: bottom right; }
+      .lamp { display: none; }
+      .picture { left: 30px; width: 80px; height: 64px; }
+    }
+    @media (max-width: 520px) {
+      .main { padding: 16px 14px 30px; }
+      .nav-wrap { padding: 0 14px; }
+      .site-header { padding: 18px 14px 8px; }
+      .panel-body { padding: 16px; }
+      .panel-header { padding: 16px 16px 0; }
+      .dog-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+      .room-scene { height: 380px; }
+      .couch { transform: scale(0.7); }
+      .plant { display: none; }
+      .bowl-area { right: 30px; }
+      .tabs { width: 100%; display: flex; }
+      .tab-btn { flex: 1; justify-content: center; padding: 12px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-paw">🐾</div>
+      <div>
+        <h1>Dog <span>Merge</span> House</h1>
+        <p>Combine two dogs into one, then give them a cozy home.</p>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill">Dogs <b id="statDogs">0</b></div>
+      <div class="stat-pill">In house <b id="statHouse">0</b></div>
+      <div class="stat-pill">Merges <b id="statMerges">0</b></div>
+    </div>
+  </header>
+
+  <div class="nav-wrap">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="lab" onclick="switchTab('lab')">
+        <span class="tab-icon">🧪</span> Merge Lab
+      </button>
+      <button class="tab-btn" data-tab="house" onclick="switchTab('house')">
+        <span class="tab-icon">🏠</span> My House
+      </button>
+    </div>
+  </div>
+  <main class="main">
+    <!-- LAB VIEW -->
+    <section class="view active" id="view-lab">
+      <div class="lab-layout">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Merge two dogs into one</h2>
+              <p class="panel-sub">Pick two parents from your collection below. Their pup will inherit a mix of both.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="merge-stage">
+              <div class="merge-slot" id="slotA" data-slot="a">
+                <span class="slot-label">Parent A</span>
+                <div class="slot-empty-icon">🐶</div>
+                <div class="slot-empty-text">Choose a dog</div>
+                <div class="slot-empty-hint">Click a dog card below</div>
+              </div>
+              <div class="merge-mid">
+                <div class="merge-plus">+</div>
+                <button class="merge-btn" id="mergeBtn" disabled onclick="doMerge()">Merge!</button>
+                <div class="merge-hint">Two dogs go in, one new dog comes out.</div>
+              </div>
+              <div class="merge-slot" id="slotB" data-slot="b">
+                <span class="slot-label">Parent B</span>
+                <div class="slot-empty-icon">🐶</div>
+                <div class="slot-empty-text">Choose a dog</div>
+                <div class="slot-empty-hint">Click a dog card below</div>
+              </div>
+            </div>
+
+            <div class="result-wrap" id="resultWrap">
+              <div class="result-photo-frame" id="resultPhoto">
+                <span class="empty-paw">🐾</span>
+              </div>
+              <div class="result-info">
+                <div class="result-label">Newest merge</div>
+                <h3 class="result-name" id="resultName">No pup yet</h3>
+                <p class="result-breed" id="resultBreed">Your merged dog will appear here.</p>
+                <p class="result-desc" id="resultDesc">Merge two dogs to create a brand new companion. Then you can place them in your house and watch them be a dog.</p>
+                <div class="result-actions" id="resultActions" style="display:none;">
+                  <button class="btn btn-primary" id="resultHouseBtn" onclick="toggleHouseFromResult()">🏠 Put in house</button>
+                  <button class="btn btn-secondary" onclick="switchTab('house')">Visit house →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Adopt a dog</h2>
+              <p class="panel-sub">Bring a new real dog into your collection.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="adopt-box">
+              <label class="adopt-label" for="breedSelect">Choose a breed</label>
+              <div class="adopt-row">
+                <select class="adopt-select" id="breedSelect"></select>
+                <button class="btn btn-accent" id="adoptBtn" onclick="adoptDog(this)">Adopt</button>
+              </div>
+              <p class="adopt-note">Photos are real dogs from the <a href="https://dog.ceo/dog-api/" target="_blank" rel="noopener" style="color:#a06048;">Dog CEO</a> collection. Each adoption fetches a new photo.</p>
+            </div>
+
+            <div style="margin-top:22px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+                <h3 style="margin:0; font-family:'Baloo 2',cursive; font-size:20px; color:#3b2a1f;">Tips</h3>
+              </div>
+              <ul style="margin:0; padding-left:18px; color:#6f5f52; font-size:13px; line-height:1.9;">
+                <li>Click a card to place it in a merge slot.</li>
+                <li>Merge two different dogs to make a unique mix.</li>
+                <li>Send your favorites to the house to watch them hang out.</li>
+                <li>Click a dog in the house to pet them.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Your dogs</h2>
+            <p class="panel-sub">All your adopted and merged dogs live here. Click one to select it for merging.</p>
+          </div>
+          <div class="filter-row">
+            <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">All</button>
+            <button class="filter-chip" data-filter="base" onclick="setFilter('base', this)">Adopted</button>
+            <button class="filter-chip" data-filter="merged" onclick="setFilter('merged', this)">Merged</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="dog-grid" id="dogGrid"></div>
+        </div>
+      </div>
+    </section>
+    <!-- HOUSE VIEW -->
+    <section class="view" id="view-house">
+      <div class="house-layout">
+        <div class="panel room-card">
+          <div class="room-header">
+            <div>
+              <h2 class="panel-title">Your house</h2>
+              <p class="panel-sub">Your dogs wander, nap, bark, and get the zoomies. Click one to pet it.</p>
+            </div>
+            <button class="btn btn-secondary" onclick="scatterDogs()">Scatter dogs</button>
+          </div>
+          <div class="room-scene" id="roomScene">
+            <div class="room-wall"></div>
+            <div class="room-floor"></div>
+
+            <div class="picture">
+              <div class="picture-mountain"></div>
+            </div>
+
+            <div class="window">
+              <div class="window-cloud c1"></div>
+              <div class="window-cloud c2"></div>
+            </div>
+            <div class="window-sill"></div>
+
+            <div class="lamp">
+              <div class="lamp-shade"></div>
+              <div class="lamp-stem"></div>
+              <div class="lamp-base"></div>
+            </div>
+
+            <div class="plant">
+              <div class="plant-leaf l2"></div>
+              <div class="plant-leaf l1"></div>
+              <div class="plant-leaf l3"></div>
+              <div class="plant-leaf l4"></div>
+              <div class="plant-pot"></div>
+            </div>
+
+            <div class="couch">
+              <div class="couch-back"></div>
+              <div class="couch-cushion c1"></div>
+              <div class="couch-cushion c2"></div>
+              <div class="couch-arm left"></div>
+              <div class="couch-arm right"></div>
+              <div class="couch-seat"></div>
+              <div class="couch-base"></div>
+            </div>
+
+            <div class="rug"></div>
+
+            <div class="bowl-area">
+              <div class="bowl">
+                <div class="bowl-food"></div>
+              </div>
+              <div class="bowl-label">YUM</div>
+            </div>
+
+            <div class="room-dogs-layer" id="roomDogsLayer"></div>
+
+            <div id="roomEmptyMsg" style="position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); background:rgba(255,250,242,0.92); padding:18px 24px; border-radius:16px; border:1px solid #eadbc8; font-weight:700; color:#6f5f52; text-align:center; box-shadow:0 8px 20px rgba(0,0,0,0.06); z-index:30; max-width:320px; line-height:1.6;">
+              No dogs in the house yet.<br><span style="font-weight:600; font-size:13px; color:#8a786a;">Merge or adopt a dog, then click "Put in house".</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel house-sidebar">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">In the house</h2>
+              <p class="panel-sub" id="houseCountLabel">0 dogs hanging out</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="house-list" id="houseList"></div>
+            <div class="house-tip">
+              <b>How they act:</b> your dogs will wander around, sit, nap, bark, and get excited on their own. Click a dog in the room to pet it and make its day.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Real dog photos are fetched live from the <a href="https://dog.ceo/dog-api/" target="_blank" rel="noopener">Dog CEO API</a>. Your dogs are saved in this browser.
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    // -------------------------
+    // Data & State
+    // -------------------------
+    const BREEDS = [
+      { id: 'beagle', label: 'Beagle', api: 'beagle' },
+      { id: 'corgi', label: 'Corgi', api: 'corgi' },
+      { id: 'husky', label: 'Husky', api: 'husky' },
+      { id: 'pug', label: 'Pug', api: 'pug' },
+      { id: 'golden', label: 'Golden Retriever', api: 'retriever/golden' },
+      { id: 'labrador', label: 'Labrador', api: 'labrador' },
+      { id: 'shiba', label: 'Shiba Inu', api: 'shiba' },
+      { id: 'frenchbulldog', label: 'French Bulldog', api: 'bulldog/french' },
+      { id: 'pomeranian', label: 'Pomeranian', api: 'pomeranian' },
+      { id: 'samoyed', label: 'Samoyed', api: 'samoyed' },
+      { id: 'bordercollie', label: 'Border Collie', api: 'collie/border' },
+      { id: 'dachshund', label: 'Dachshund', api: 'dachshund' },
+      { id: 'boxer', label: 'Boxer', api: 'boxer' },
+      { id: 'chihuahua', label: 'Chihuahua', api: 'chihuahua' },
+      { id: 'australianshepherd', label: 'Australian Shepherd', api: 'australian/shepherd' },
+      { id: 'shihtzu', label: 'Shih Tzu', api: 'shihtzu' },
+      { id: 'rottweiler', label: 'Rottweiler', api: 'rottweiler' },
+      { id: 'dalmatian', label: 'Dalmatian', api: 'dalmatian' },
+      { id: 'maltese', label: 'Maltese', api: 'maltese' },
+      { id: 'germanshepherd', label: 'German Shepherd', api: 'germanshepherd' },
+      { id: 'doberman', label: 'Doberman', api: 'doberman' },
+      { id: 'cavapoo', label: 'Cavapoo', api: 'cavapoo' },
+      { id: 'cockapoo', label: 'Cockapoo', api: 'cockapoo' },
+      { id: 'papillon', label: 'Papillon', api: 'papillon' }
+    ];
+
+    const NAME_POOL_A = ['Biscuit','Mochi','Waffles','Peanut','Noodle','Clover','Pepper','Teddy','Luna','Milo','Coco','Sunny','Poppy','Olive','Maple','Bean','Otis','Daisy','Blue','Pip','Rusty','Honey','Mango','Bodhi','Ziggy'];
+    const NAME_POOL_B = ['Fluff','Paws','Snout','Woof','Beans','Tail','Fuzz','Nugget','Muffin','Sprout','Bark','Cheeks','Doodle','Toes','Bug','Whisk','Joy','Goober'];
+
+    const STORAGE_KEY = 'dog-merge-house-v1';
+
+    let state = {
+      dogs: [],          // {id, name, breedLabel, breedApi, image, parentA, parentB, isMerge, createdAt}
+      houseIds: [],      // dog ids in house
+      merges: 0,
+      lastMergeId: null
+    };
+
+    let selectedA = null;
+    let selectedB = null;
+    let activeFilter = 'all';
+    let roomDogStates = {}; // id -> {x, y, dir, action, timer, bubbleTimer}
+
+    function uid() {
+      return 'd_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.dogs)) {
+          state = {
+            dogs: parsed.dogs || [],
+            houseIds: Array.isArray(parsed.houseIds) ? parsed.houseIds : [],
+            merges: typeof parsed.merges === 'number' ? parsed.merges : 0,
+            lastMergeId: parsed.lastMergeId || null
+          };
+          // clean houseIds of missing dogs
+          const known = new Set(state.dogs.map(d => d.id));
+          state.houseIds = state.houseIds.filter(id => known.has(id));
+          return true;
+        }
+      } catch (e) { /* ignore */ }
+      return false;
+    }
+
+    function getDog(id) { return state.dogs.find(d => d.id === id) || null; }
+    function isInHouse(id) { return state.houseIds.includes(id); }
+
+    // -------------------------
+    // Helpers
+    // -------------------------
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function capitalize(s) {
+      return String(s || '').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function breedLabelFromApi(api) {
+      const found = BREEDS.find(b => b.api === api);
+      if (found) return found.label;
+      return api.split('/').reverse().map(capitalize).join(' ');
+    }
+
+    function randomFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function pickName() {
+      if (Math.random() < 0.5) return randomFrom(NAME_POOL_A);
+      return randomFrom(NAME_POOL_A) + ' ' + randomFrom(NAME_POOL_B).toLowerCase();
+    }
+
+    function blendNames(nameA, nameB) {
+      // Make a cute portmanteau-ish name from parent names
+      const a = nameA.split(' ')[0];
+      const b = nameB.split(' ')[0];
+      const cutA = Math.max(2, Math.ceil(a.length * 0.55));
+      const cutB = Math.max(1, Math.floor(b.length * 0.4));
+      let merged = a.slice(0, cutA) + b.slice(cutB).toLowerCase();
+      // sometimes just combine differently for variety
+      const r = Math.random();
+      if (r < 0.25) merged = a.slice(0, Math.max(2, Math.ceil(a.length/2))) + b.slice(Math.floor(b.length/2)).toLowerCase();
+      else if (r < 0.4) merged = b.slice(0, Math.max(2, Math.ceil(b.length/2))) + a.slice(Math.floor(a.length/2)).toLowerCase();
+      // clean up double letters a bit
+      merged = merged.replace(/(.)\1{2,}/g, '$1$1');
+      return capitalize(merged);
+    }
+
+    function blendBreedLabels(a, b) {
+      if (a === b) return a + ' Mix';
+      return a + ' × ' + b;
+    }
+
+    function dogDescription(dog) {
+      if (!dog.isMerge) return `A lovely ${dog.breedLabel.toLowerCase()} ready for a home.`;
+      const parentA = getDog(dog.parentA);
+      const parentB = getDog(dog.parentB);
+      const aName = parentA ? parentA.name : 'one parent';
+      const bName = parentB ? parentB.name : 'another parent';
+      const moods = [
+        `A one-of-a-kind mix of ${aName} and ${bName}.`,
+        `The perfect blend of ${aName} and ${bName}.`,
+        `${aName} and ${bName} made this adorable original.`,
+        `One dog, two lineages: ${aName} meets ${bName}.`
+      ];
+      return moods[(dog.name.length + (dog.breedLabel.length||0)) % moods.length];
+    }
+
+    // -------------------------
+    // Dog CEO API
+    // -------------------------
+    async function fetchBreedImage(apiPath) {
+      const url = `https://dog.ceo/api/breed/${apiPath}/images/random`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Image fetch failed');
+      const data = await res.json();
+      if (!data || data.status !== 'success' || !data.message) throw new Error('Bad image response');
+      return data.message;
+    }
+    // -------------------------
+    // UI Rendering
+    // -------------------------
+    function updateStats() {
+      document.getElementById('statDogs').textContent = state.dogs.length;
+      document.getElementById('statHouse').textContent = state.houseIds.length;
+      document.getElementById('statMerges').textContent = state.merges;
+      document.getElementById('houseCountLabel').textContent =
+        state.houseIds.length === 1 ? '1 dog hanging out' : `${state.houseIds.length} dogs hanging out`;
+    }
+
+    function renderBreedSelect() {
+      const sel = document.getElementById('breedSelect');
+      sel.innerHTML = BREEDS.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.label)}</option>`).join('');
+    }
+
+    function dogPhotoHTML(dog, className, alt) {
+      // For merged dogs, show split of parent images when available
+      if (dog.isMerge && dog.parentImageA && dog.parentImageB) {
+        return `
+          <div class="${className}">
+            <div class="split">
+              <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(alt)} left parent" loading="lazy">
+              <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(alt)} right parent" loading="lazy">
+              <div class="blend-line"></div>
+            </div>
+          </div>`;
+      }
+      return `<img class="${className}" src="${escapeHtml(dog.image)}" alt="${escapeHtml(alt)}" loading="lazy">`;
+    }
+
+    function dogPhotoInnerHTML(dog, alt) {
+      if (dog.isMerge && dog.parentImageA && dog.parentImageB) {
+        return `
+          <div class="split">
+            <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(alt)} left parent" loading="lazy">
+            <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(alt)} right parent" loading="lazy">
+            <div class="blend-line"></div>
+          </div>`;
+      }
+      return `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(alt)}" loading="lazy">`;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('dogGrid');
+      let dogs = state.dogs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (activeFilter === 'base') dogs = dogs.filter(d => !d.isMerge);
+      if (activeFilter === 'merged') dogs = dogs.filter(d => d.isMerge);
+
+      if (dogs.length === 0) {
+        grid.innerHTML = `<div class="empty-collection">No dogs here yet. Adopt a breed to get started.</div>`;
+        return;
+      }
+
+      grid.innerHTML = dogs.map(dog => {
+        const selClass = dog.id === selectedA ? 'selected-a' : (dog.id === selectedB ? 'selected-b' : '');
+        const inHouse = isInHouse(dog.id);
+        const badge = dog.isMerge ? 'Merged' : 'Adopted';
+        const houseBtnClass = inHouse ? 'card-btn remove-house' : 'card-btn house-btn';
+        const houseBtnLabel = inHouse ? 'Remove' : 'To house';
+        const photo = dog.isMerge && dog.parentImageA && dog.parentImageB
+          ? `<div class="split">
+               <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(dog.name)} parent A" loading="lazy">
+               <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(dog.name)} parent B" loading="lazy">
+               <div class="blend-line"></div>
+             </div>`
+          : `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}" loading="lazy">`;
+
+        return `
+          <div class="dog-card ${selClass} ${inHouse ? 'in-house' : ''}" onclick="selectDog('${dog.id}')" title="Click to select for merging">
+            <div class="card-photo-wrap">
+              ${photo}
+              <span class="card-badge">${badge}</span>
+            </div>
+            <p class="card-name">${escapeHtml(dog.name)}</p>
+            <p class="card-breed">${escapeHtml(dog.breedLabel)}</p>
+            <div class="card-actions">
+              <button class="${houseBtnClass}" onclick="event.stopPropagation(); toggleHouse('${dog.id}')">${houseBtnLabel}</button>
+              <button class="card-btn" onclick="event.stopPropagation(); pickForSlot('${dog.id}')">Merge</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSlot(slotEl, dog, label) {
+      if (!dog) {
+        slotEl.className = 'merge-slot';
+        slotEl.innerHTML = `
+          <span class="slot-label">${label}</span>
+          <div class="slot-empty-icon">🐶</div>
+          <div class="slot-empty-text">Choose a dog</div>
+          <div class="slot-empty-hint">Click a dog card below</div>`;
+        return;
+      }
+      slotEl.className = 'merge-slot filled';
+      const photo = dog.isMerge && dog.parentImageA && dog.parentImageB
+        ? `<div class="slot-dog-photo" style="overflow:hidden; position:relative; padding:0;">
+             <div class="split" style="position:absolute;inset:0;">
+               <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(0 0,58% 0,42% 100%,0 100%);">
+               <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%);">
+               <div class="blend-line" style="position:absolute;top:-5%;left:48%;width:8px;height:110%;background:linear-gradient(90deg,transparent,rgba(255,250,242,0.9),transparent);transform:skewX(-6deg);filter:blur(1.5px);"></div>
+             </div>
+           </div>`
+        : `<img class="slot-dog-photo" src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}">`;
+      slotEl.innerHTML = `
+        <span class="slot-label">${label}</span>
+        <button class="slot-clear" onclick="clearSlot('${label === 'Parent A' ? 'a' : 'b'}')" title="Remove">×</button>
+        ${photo}
+        <div class="slot-dog-name">${escapeHtml(dog.name)}</div>
+        <div class="slot-dog-breed">${escapeHtml(dog.breedLabel)}</div>`;
+    }
+
+    function renderSlots() {
+      renderSlot(document.getElementById('slotA'), getDog(selectedA), 'Parent A');
+      renderSlot(document.getElementById('slotB'), getDog(selectedB), 'Parent B');
+      const btn = document.getElementById('mergeBtn');
+      btn.disabled = !(selectedA && selectedB && selectedA !== selectedB);
+    }
+
+    function renderResult() {
+      const wrap = document.getElementById('resultWrap');
+      const photo = document.getElementById('resultPhoto');
+      const name = document.getElementById('resultName');
+      const breed = document.getElementById('resultBreed');
+      const desc = document.getElementById('resultDesc');
+      const actions = document.getElementById('resultActions');
+      const houseBtn = document.getElementById('resultHouseBtn');
+
+      const dog = getDog(state.lastMergeId);
+      if (!dog) {
+        wrap.classList.remove('has-result');
+        photo.innerHTML = '<span class="empty-paw">🐾</span>';
+        name.textContent = 'No pup yet';
+        breed.textContent = 'Your merged dog will appear here.';
+        desc.textContent = 'Merge two dogs to create a brand new companion. Then you can place them in your house and watch them be a dog.';
+        actions.style.display = 'none';
+        return;
+      }
+
+      wrap.classList.add('has-result');
+      if (dog.parentImageA && dog.parentImageB) {
+        photo.innerHTML = `
+          <div class="result-split">
+            <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="${escapeHtml(dog.name)} parent A">
+            <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="${escapeHtml(dog.name)} parent B">
+            <div class="blend-line"></div>
+          </div>`;
+      } else {
+        photo.innerHTML = `<img src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+      }
+      name.textContent = dog.name;
+      breed.textContent = dog.breedLabel;
+      desc.textContent = dogDescription(dog);
+      actions.style.display = 'flex';
+      houseBtn.textContent = isInHouse(dog.id) ? '🏠 Remove from house' : '🏠 Put in house';
+    }
+
+    function renderHouseList() {
+      const list = document.getElementById('houseList');
+      const dogs = state.houseIds.map(getDog).filter(Boolean);
+      if (dogs.length === 0) {
+        list.innerHTML = `<div class="house-empty">Your house is quiet...<br>Put a dog in the house to liven it up.</div>`;
+        return;
+      }
+      list.innerHTML = dogs.map(dog => {
+        const rs = roomDogStates[dog.id];
+        const status = rs ? actionLabel(rs.action) : 'Hanging out';
+        const photo = (dog.isMerge && dog.parentImageA && dog.parentImageB)
+          ? `<div class="house-item-split">
+               <img class="left-half" src="${escapeHtml(dog.parentImageA)}" alt="">
+               <img class="right-half" src="${escapeHtml(dog.parentImageB)}" alt="">
+             </div>`
+          : `<img class="house-item-photo" src="${escapeHtml(dog.image)}" alt="${escapeHtml(dog.name)}">`;
+        return `
+          <div class="house-item">
+            ${photo}
+            <div class="house-item-info">
+              <div class="house-item-name">${escapeHtml(dog.name)}</div>
+              <div class="house-item-status" id="status-${dog.id}">${escapeHtml(status)}</div>
+            </div>
+            <button class="house-item-btn" onclick="toggleHouse('${dog.id}')">Remove</button>
+          </div>`;
+      }).join('');
+    }
+
+    function actionLabel(action) {
+      const map = {
+        walking: 'Walking around',
+        idle: 'Sniffing around',
+        sleeping: 'Taking a nap',
+        barking: 'Barking!',
+        sitting: 'Sitting politely',
+        excited: 'Getting pets!'
+      };
+      return map[action] || 'Hanging out';
+    }
+
+    function renderAll() {
+      updateStats();
+      renderGrid();
+      renderSlots();
+      renderResult();
+      renderHouseList();
+      syncRoomDogs();
+    }
+    // -------------------------
+    // Actions
+    // -------------------------
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + tab).classList.add('active');
+      if (tab === 'house') {
+        // Make sure room is laid out before positioning
+        requestAnimationFrame(() => { syncRoomDogs(true); });
+      }
+    }
+
+    function setFilter(filter, btn) {
+      activeFilter = filter;
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('active', c === btn));
+      renderGrid();
+    }
+
+    function selectDog(id) {
+      if (!getDog(id)) return;
+      // Toggle off if already selected
+      if (selectedA === id) { selectedA = null; renderSlots(); renderGrid(); return; }
+      if (selectedB === id) { selectedB = null; renderSlots(); renderGrid(); return; }
+
+      // Fill empty slot, or replace B if both full
+      if (!selectedA) selectedA = id;
+      else if (!selectedB) selectedB = id;
+      else { selectedB = id; } // replace B
+
+      // prevent same dog in both slots
+      if (selectedA && selectedB && selectedA === selectedB) {
+        selectedB = null;
+      }
+
+      renderSlots();
+      renderGrid();
+    }
+
+    function pickForSlot(id) {
+      selectDog(id);
+      // scroll to merge stage a bit on small screens
+      const stage = document.querySelector('.merge-stage');
+      if (stage && window.innerWidth < 900) {
+        stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function clearSlot(which) {
+      if (which === 'a') selectedA = null;
+      else selectedB = null;
+      renderSlots();
+      renderGrid();
+    }
+
+    async function adoptDog(btn) {
+      const sel = document.getElementById('breedSelect');
+      const breedId = sel.value;
+      const breed = BREEDS.find(b => b.id === breedId);
+      if (!breed) return;
+
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+
+      try {
+        const image = await fetchBreedImage(breed.api);
+        const dog = {
+          id: uid(),
+          name: pickName(),
+          breedLabel: breed.label,
+          breedApi: breed.api,
+          image: image,
+          parentA: null,
+          parentB: null,
+          parentImageA: null,
+          parentImageB: null,
+          isMerge: false,
+          createdAt: Date.now()
+        };
+        state.dogs.push(dog);
+        saveState();
+        renderAll();
+        showToast(`${dog.name} the ${dog.breedLabel} joined your collection!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Could not fetch a dog photo. Please try again.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Adopt'; }
+      }
+    }
+
+    function doMerge() {
+      const a = getDog(selectedA);
+      const b = getDog(selectedB);
+      if (!a || !b || a.id === b.id) return;
+
+      // Create merged dog
+      const name = blendNames(a.name, b.name);
+      const breedLabel = blendBreedLabels(a.breedLabel, b.breedLabel);
+      // Use the two parent images as the split visual; pick one as the canonical "image" too
+      const canonical = Math.random() < 0.5 ? a.image : b.image;
+      const dog = {
+        id: uid(),
+        name: name,
+        breedLabel: breedLabel,
+        breedApi: null,
+        image: canonical,
+        parentA: a.id,
+        parentB: b.id,
+        parentImageA: a.image,
+        parentImageB: b.image,
+        isMerge: true,
+        createdAt: Date.now()
+      };
+
+      // Fun little variation: 30% chance give a cute suffix
+      if (Math.random() < 0.25) {
+        const suffixes = [' Jr.', ', the Mix', ' Bean', ' Pup'];
+        dog.name = name + randomFrom(suffixes);
+      }
+
+      state.dogs.push(dog);
+      state.merges += 1;
+      state.lastMergeId = dog.id;
+
+      // Clear slots
+      selectedA = null;
+      selectedB = null;
+
+      saveState();
+      renderAll();
+
+      // A little celebration
+      showToast(`✨ You merged a new dog: ${dog.name}!`);
+      burstConfetti();
+    }
+
+    function toggleHouse(id) {
+      const dog = getDog(id);
+      if (!dog) return;
+      if (isInHouse(id)) {
+        state.houseIds = state.houseIds.filter(x => x !== id);
+        delete roomDogStates[id];
+        saveState();
+        renderAll();
+        showToast(`${dog.name} went back to your collection.`);
+      } else {
+        state.houseIds.push(id);
+        saveState();
+        renderAll();
+        placeDogInRoom(id, true);
+        showToast(`${dog.name} moved into your house!`);
+        // If on house tab, great. If not, a small nudge.
+      }
+    }
+
+    function toggleHouseFromResult() {
+      if (state.lastMergeId) toggleHouse(state.lastMergeId);
+    }
+    // -------------------------
+    // House / Room Simulation
+    // -------------------------
+    function getRoomBounds() {
+      const room = document.getElementById('roomScene');
+      const w = room.clientWidth;
+      const h = room.clientHeight;
+      // Floor walkable area (in pixels). Keep dogs on the floor.
+      const minX = 70;
+      const maxX = w - 70;
+      const minY = h * 0.62; // near top of floor
+      const maxY = h * 0.90; // near bottom
+      return { w, h, minX, maxX, minY, maxY };
+    }
+
+    function randomSpot() {
+      const b = getRoomBounds();
+      return {
+        x: b.minX + Math.random() * Math.max(40, (b.maxX - b.minX)),
+        y: b.minY + Math.random() * Math.max(20, (b.maxY - b.minY))
+      };
+    }
+
+    function ensureRoomState(id) {
+      if (roomDogStates[id]) return roomDogStates[id];
+      const spot = randomSpot();
+      roomDogStates[id] = {
+        x: spot.x,
+        y: spot.y,
+        targetX: spot.x,
+        targetY: spot.y,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        action: 'idle',
+        actionUntil: Date.now() + 1500 + Math.random() * 2000,
+        nextDecision: Date.now() + 1000 + Math.random() * 2000,
+        bubble: '',
+        bubbleUntil: 0,
+        speed: 28 + Math.random() * 22 // px per second
+      };
+      return roomDogStates[id];
+    }
+
+    function placeDogInRoom(id, animateEntry) {
+      syncRoomDogs(false);
+      const rs = ensureRoomState(id);
+      if (animateEntry) {
+        const b = getRoomBounds();
+        rs.x = b.w * (0.3 + Math.random() * 0.4);
+        rs.y = b.minY + Math.random() * (b.maxY - b.minY);
+        rs.targetX = rs.x;
+        rs.targetY = rs.y;
+        rs.action = 'excited';
+        rs.actionUntil = Date.now() + 1500;
+        rs.nextDecision = Date.now() + 1600;
+        setBubble(id, "New home! 🏠", 1800);
+        renderRoomDog(id);
+      }
+    }
+
+    function syncRoomDogs(forceRerender) {
+      const layer = document.getElementById('roomDogsLayer');
+      const emptyMsg = document.getElementById('roomEmptyMsg');
+      const ids = state.houseIds.filter(id => getDog(id));
+
+      emptyMsg.style.display = ids.length === 0 ? 'block' : 'none';
+
+      // Remove DOM nodes for dogs no longer in house
+      Array.from(layer.querySelectorAll('.room-dog')).forEach(el => {
+        const id = el.dataset.dogId;
+        if (!ids.includes(id)) el.remove();
+      });
+
+      // Add/update
+      ids.forEach(id => {
+        ensureRoomState(id);
+        let el = layer.querySelector(`.room-dog[data-dog-id="${id}"]`);
+        if (!el) {
+          el = createRoomDogEl(id);
+          layer.appendChild(el);
+          // position immediately
+          renderRoomDog(id);
+        } else if (forceRerender) {
+          renderRoomDog(id);
+        }
+      });
+
+      // Update z-index by y position
+      sortRoomDogs();
+      renderHouseList();
+    }
+
+    function createRoomDogEl(id) {
+      const dog = getDog(id);
+      const el = document.createElement('div');
+      el.className = 'room-dog';
+      el.dataset.dogId = id;
+      el.innerHTML = `
+        <div class="speech-bubble" id="bubble-${id}"></div>
+        <div class="room-dog-inner">
+          <div class="zzz">z z z</div>
+          <div class="room-dog-photo-wrap" id="photo-${id}"></div>
+          <div class="room-dog-shadow"></div>
+        </div>
+        <div class="room-dog-tag">${escapeHtml(dog.name)}</div>
+      `;
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        petDog(id);
+      });
+      // set photo
+      const photoWrap = el.querySelector(`#photo-${CSS.escape(id)}`);
+      photoWrap.innerHTML = dogPhotoInnerHTML(dog, dog.name);
+      return el;
+    }
+
+    function renderRoomDog(id) {
+      const el = document.getElementById('roomDogsLayer').querySelector(`.room-dog[data-dog-id="${id}"]`);
+      const rs = roomDogStates[id];
+      const dog = getDog(id);
+      if (!el || !rs || !dog) return;
+
+      el.style.left = rs.x + 'px';
+      el.style.top = rs.y + 'px';
+      el.classList.toggle('facing-left', rs.dir < 0);
+      el.classList.toggle('walking', rs.action === 'walking');
+      el.classList.toggle('sleeping', rs.action === 'sleeping');
+      el.classList.toggle('barking', rs.action === 'barking');
+      el.classList.toggle('excited', rs.action === 'excited');
+
+      // bubble
+      const bubble = el.querySelector('.speech-bubble');
+      if (rs.bubble && Date.now() < rs.bubbleUntil) {
+        bubble.textContent = rs.bubble;
+        bubble.classList.add('show');
+      } else {
+        bubble.classList.remove('show');
+      }
+
+      // update photo in case image changed (unlikely) - keep simple
+      const photoWrap = el.querySelector('.room-dog-photo-wrap');
+      if (photoWrap && !photoWrap.dataset.ready) {
+        photoWrap.innerHTML = dogPhotoInnerHTML(dog, dog.name);
+        photoWrap.dataset.ready = '1';
+      }
+    }
+
+    function sortRoomDogs() {
+      const layer = document.getElementById('roomDogsLayer');
+      const els = Array.from(layer.querySelectorAll('.room-dog'));
+      els.sort((a, b) => {
+        const ra = roomDogStates[a.dataset.dogId];
+        const rb = roomDogStates[b.dataset.dogId];
+        return (ra ? ra.y : 0) - (rb ? rb.y : 0);
+      });
+      els.forEach((el, i) => { el.style.zIndex = String(10 + i); });
+    }
+
+    function setBubble(id, text, ms) {
+      const rs = roomDogStates[id];
+      if (!rs) return;
+      rs.bubble = text;
+      rs.bubbleUntil = Date.now() + ms;
+      const el = document.getElementById('roomDogsLayer').querySelector(`.room-dog[data-dog-id="${id}"]`);
+      if (el) {
+        const bubble = el.querySelector('.speech-bubble');
+        bubble.textContent = text;
+        bubble.classList.add('show');
+      }
+    }
+
+    function petDog(id) {
+      const dog = getDog(id);
+      const rs = roomDogStates[id];
+      if (!dog || !rs) return;
+      rs.action = 'excited';
+      rs.actionUntil = Date.now() + 1400;
+      rs.nextDecision = Date.now() + 1500;
+      const lines = ['Woof! ❤️', 'I love you!', '*happy wiggle*', 'That feels good!', 'Arf arf!', '*tail wag*'];
+      setBubble(id, randomFrom(lines), 1600);
+      renderRoomDog(id);
+
+      // heart puff
+      const el = document.getElementById('roomDogsLayer').querySelector(`.room-dog[data-dog-id="${id}"]`);
+      if (el) {
+        const heart = document.createElement('div');
+        heart.className = 'heart-puff';
+        heart.textContent = '💖';
+        el.appendChild(heart);
+        setTimeout(() => heart.remove(), 1000);
+      }
+
+      // update status in sidebar
+      const statusEl = document.getElementById('status-' + id);
+      if (statusEl) statusEl.textContent = actionLabel('excited');
+    }
+
+    function scatterDogs() {
+      const ids = state.houseIds.filter(id => getDog(id));
+      if (ids.length === 0) { showToast('No dogs to scatter yet.'); return; }
+      ids.forEach(id => {
+        const rs = ensureRoomState(id);
+        const spot = randomSpot();
+        rs.targetX = spot.x;
+        rs.targetY = spot.y;
+        rs.action = 'walking';
+        rs.actionUntil = Date.now() + 2000;
+        rs.nextDecision = Date.now() + 2200;
+        setBubble(id, randomFrom(['Zoomies!','Race you!','Wheee!','🏃']), 1200);
+      });
+      showToast('Zoomies time!');
+    }
+    function pickNextAction(id) {
+      const rs = roomDogStates[id];
+      const dog = getDog(id);
+      if (!rs || !dog) return;
+
+      const roll = Math.random();
+      let action;
+      if (roll < 0.30) action = 'walking';
+      else if (roll < 0.50) action = 'idle';
+      else if (roll < 0.65) action = 'sitting';
+      else if (roll < 0.82) action = 'sleeping';
+      else action = 'barking';
+
+      rs.action = action;
+
+      if (action === 'walking') {
+        const spot = randomSpot();
+        rs.targetX = spot.x;
+        rs.targetY = spot.y;
+        rs.actionUntil = Date.now() + 2500 + Math.random() * 3000;
+        // sometimes say something while walking
+        if (Math.random() < 0.25) {
+          setBubble(id, randomFrom(['*sniff sniff*', 'patrol time', 'brb', '*trots*']), 1600);
+        }
+      } else if (action === 'idle') {
+        rs.actionUntil = Date.now() + 1800 + Math.random() * 2500;
+        if (Math.random() < 0.3) {
+          setBubble(id, randomFrom(['*sniff sniff*', '...?', '*wag wag*', 'hm?']), 1500);
+        }
+      } else if (action === 'sitting') {
+        rs.actionUntil = Date.now() + 2000 + Math.random() * 3000;
+        if (Math.random() < 0.25) {
+          setBubble(id, randomFrom(['*sits politely*', 'good dog.', 'chillin']), 1600);
+        }
+      } else if (action === 'sleeping') {
+        rs.actionUntil = Date.now() + 3500 + Math.random() * 4500;
+        if (Math.random() < 0.4) {
+          setBubble(id, randomFrom(['zzz...', 'comfy...','*snooze*']), 2000);
+        }
+      } else if (action === 'barking') {
+        rs.actionUntil = Date.now() + 1200 + Math.random() * 900;
+        setBubble(id, randomFrom(['Woof!', 'Arf!', 'Bork bork!', 'WOOF!', 'Ruff!']), 1400);
+      }
+
+      rs.nextDecision = rs.actionUntil + 200 + Math.random() * 800;
+
+      const statusEl = document.getElementById('status-' + id);
+      if (statusEl) statusEl.textContent = actionLabel(action);
+    }
+
+    let lastTick = 0;
+    function roomTick(ts) {
+      requestAnimationFrame(roomTick);
+      if (!lastTick) { lastTick = ts; return; }
+      const dt = Math.min(0.05, (ts - lastTick) / 1000); // seconds, cap to avoid jumps
+      lastTick = ts;
+
+      // Only animate when house view is visible-ish; still update state lightly
+      const houseVisible = document.getElementById('view-house').classList.contains('active');
+      const ids = state.houseIds.filter(id => getDog(id));
+      if (ids.length === 0) return;
+
+      const b = getRoomBounds();
+
+      ids.forEach(id => {
+        const rs = ensureRoomState(id);
+        const now = Date.now();
+
+        // Decision
+        if (now >= rs.nextDecision) {
+          // Don't interrupt excited too early
+          if (rs.action !== 'excited' || now >= rs.actionUntil) {
+            pickNextAction(id);
+          }
+        }
+
+        // If excited expired, go idle
+        if (rs.action === 'excited' && now >= rs.actionUntil) {
+          rs.action = 'idle';
+          rs.nextDecision = now + 600;
+        }
+
+        // Movement
+        if (rs.action === 'walking') {
+          const dx = rs.targetX - rs.x;
+          const dy = rs.targetY - rs.y;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          if (dist > 2) {
+            const step = rs.speed * dt;
+            const move = Math.min(step, dist);
+            rs.x += (dx / dist) * move;
+            rs.y += (dy / dist) * move;
+            if (Math.abs(dx) > 1) rs.dir = dx < 0 ? -1 : 1;
+          } else {
+            // arrived
+            rs.action = 'idle';
+            rs.actionUntil = now + 1000 + Math.random() * 1500;
+            rs.nextDecision = rs.actionUntil;
+            const statusEl = document.getElementById('status-' + id);
+            if (statusEl) statusEl.textContent = actionLabel('idle');
+          }
+        }
+
+        // Clamp to bounds
+        rs.x = Math.max(b.minX, Math.min(b.maxX, rs.x));
+        rs.y = Math.max(b.minY, Math.min(b.maxY, rs.y));
+
+        // Bubble expiry
+        if (rs.bubble && now >= rs.bubbleUntil) {
+          rs.bubble = '';
+        }
+
+        // Render DOM only when house is visible
+        if (houseVisible) {
+          renderRoomDog(id);
+        }
+      });
+
+      if (houseVisible) sortRoomDogs();
+    }
+
+    // Handle resize
+    window.addEventListener('resize', () => {
+      const b = getRoomBounds();
+      state.houseIds.forEach(id => {
+        const rs = roomDogStates[id];
+        if (!rs) return;
+        rs.x = Math.max(b.minX, Math.min(b.maxX, rs.x));
+        rs.y = Math.max(b.minY, Math.min(b.maxY, rs.y));
+        rs.targetX = Math.max(b.minX, Math.min(b.maxX, rs.targetX));
+        rs.targetY = Math.max(b.minY, Math.min(b.maxY, rs.targetY));
+      });
+      if (document.getElementById('view-house').classList.contains('active')) {
+        syncRoomDogs(true);
+      }
+    });
+    // -------------------------
+    // Confetti (simple)
+    // -------------------------
+    function burstConfetti() {
+      const colors = ['#e07a4f','#f2c46d','#7fa37a','#b9dceb','#e8a0bf','#f5e6a3'];
+      const count = 36;
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        const size = 6 + Math.random() * 8;
+        piece.style.cssText = `
+          position:fixed;
+          top:${20 + Math.random() * 20}%;
+          left:${35 + Math.random() * 30}%;
+          width:${size}px;
+          height:${size * (0.6 + Math.random()*0.8)}px;
+          background:${colors[i % colors.length]};
+          border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+          z-index:2000;
+          pointer-events:none;
+          opacity:1;
+        `;
+        document.body.appendChild(piece);
+        const dx = (Math.random() - 0.5) * 260;
+        const dy = 120 + Math.random() * 260;
+        const rot = (Math.random() - 0.5) * 720;
+        const dur = 900 + Math.random() * 700;
+        piece.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)`, opacity: 0 }
+        ], { duration: dur, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+        setTimeout(() => piece.remove(), dur + 50);
+      }
+    }
+
+    // -------------------------
+    // Init
+    // -------------------------
+    async function seedStarterDogs() {
+      const starters = [
+        BREEDS.find(b => b.id === 'corgi'),
+        BREEDS.find(b => b.id === 'husky'),
+        BREEDS.find(b => b.id === 'pug'),
+        BREEDS.find(b => b.id === 'golden')
+      ].filter(Boolean);
+
+      const results = await Promise.allSettled(starters.map(async (breed) => {
+        const image = await fetchBreedImage(breed.api);
+        return {
+          id: uid(),
+          name: pickName(),
+          breedLabel: breed.label,
+          breedApi: breed.api,
+          image: image,
+          parentA: null,
+          parentB: null,
+          parentImageA: null,
+          parentImageB: null,
+          isMerge: false,
+          createdAt: Date.now() + Math.floor(Math.random()*1000)
+        };
+      }));
+
+      const dogs = results
+        .filter(r => r.status === 'fulfilled')
+        .map(r => r.value);
+
+      if (dogs.length === 0) {
+        // Fallback: use static dog.ceo images (direct links that are usually stable)
+        return [
+          { id: uid(), name: 'Biscuit', breedLabel: 'Corgi', breedApi: 'corgi', image: 'https://images.dog.ceo/breeds/corgi-cardigan/n02113186_10077.jpg', parentA:null,parentB:null,parentImageA:null,parentImageB:null,isMerge:false,createdAt:Date.now() },
+          { id: uid(), name: 'Mochi', breedLabel: 'Husky', breedApi: 'husky', image: 'https://images.dog.ceo/breeds/husky/n02110185_1469.jpg', parentA:null,parentB:null,parentImageA:null,parentImageB:null,isMerge:false,createdAt:Date.now()+1 },
+          { id: uid(), name: 'Peanut', breedLabel: 'Pug', breedApi: 'pug', image: 'https://images.dog.ceo/breeds/pug/n02110958_15626.jpg', parentA:null,parentB:null,parentImageA:null,parentImageB:null,isMerge:false,createdAt:Date.now()+2 },
+          { id: uid(), name: 'Sunny', breedLabel: 'Golden Retriever', breedApi: 'retriever/golden', image: 'https://images.dog.ceo/breeds/retriever-golden/n02099601_3004.jpg', parentA:null,parentB:null,parentImageA:null,parentImageB:null,isMerge:false,createdAt:Date.now()+3 }
+        ];
+      }
+      return dogs;
+    }
+
+    async function init() {
+      renderBreedSelect();
+      const hadState = loadState();
+
+      if (!hadState || state.dogs.length === 0) {
+        // Show loading-ish state
+        document.getElementById('dogGrid').innerHTML = '<div class="empty-collection">Fetching your starter dogs...</div>';
+        const starters = await seedStarterDogs();
+        state.dogs = starters;
+        // Put one dog in the house as a nice demo
+        if (state.dogs[0]) {
+          state.houseIds = [state.dogs[0].id];
+        }
+        saveState();
+      }
+
+      // If there are dogs but lastMergeId points to nothing, clear it
+      if (state.lastMergeId && !getDog(state.lastMergeId)) state.lastMergeId = null;
+
+      renderAll();
+
+      // Position room dogs after layout
+      requestAnimationFrame(() => {
+        syncRoomDogs(true);
+        // Give initial actions
+        state.houseIds.forEach(id => {
+          const rs = ensureRoomState(id);
+          rs.nextDecision = Date.now() + 800 + Math.random() * 1500;
+        });
+      });
+
+      requestAnimationFrame(roomTick);
+    }
+
+    init();
+  </script>
+</body>
+</html>
