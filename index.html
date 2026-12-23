@@ -2507,9 +2507,9 @@
           const centerBoost = 0.25 + 0.75 * centerBias;
 
           // If it's very different from bg, keep it even near edge; if borderline, rely on center
-          // Floor: always keep a soft center area so the dog's face/body isn't lost
-          const centerFloor = radial < 0.5 ? 0.55 : Math.max(0, 0.55 * (1 - (radial - 0.5) / 0.4));
-          const finalA = Math.max(a * centerBoost, a * 0.55, centerFloor * 0.6);
+          // Small center floor so the dog's face/body isn't lost, but not so strong it washes everything out
+          const centerFloor = radial < 0.45 ? 0.25 : Math.max(0, 0.25 * (1 - (radial - 0.45) / 0.45));
+          const finalA = Math.max(a * centerBoost, a * 0.55, centerFloor);
           mask[y * w + x] = Math.max(0, Math.min(1, finalA));
         }
       }
@@ -2604,7 +2604,12 @@
             // balanced blend in foreground areas (the dog), not the background
             wA = aA * 0.52;
             wB = aB * 0.48;
-            alpha = Math.min(1, Math.max(aA, aB) * 0.85 + both * 0.45);
+            alpha = Math.min(1, Math.max(aA, aB) * 0.95 + both * 0.35);
+          }
+
+          // Keep detected dog pixels solid so colors don't wash out against the backdrop
+          if (alpha > 0.18) {
+            alpha = Math.min(1, alpha * 1.35 + 0.1);
           }
 
           const total = wA + wB + 0.0001;
@@ -2620,16 +2625,17 @@
         }
       }
 
-      // Add a soft transparent vignette so background leftovers fade out
+      // Add a soft vignette so background leftovers fade out, but keep the dog colors strong.
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const i = (y * size + x) * 4;
           const nx = (x / (size - 1)) * 2 - 1;
           const ny = (y / (size - 1)) * 2 - 1;
           const r = Math.sqrt(nx*nx + ny*ny);
-          const vignette = r < 0.72 ? 1 : Math.max(0, 1 - (r - 0.72) / 0.38);
+          const vignette = r < 0.78 ? 1 : Math.max(0, 1 - (r - 0.78) / 0.32);
           const smooth = vignette * vignette * (3 - 2 * vignette);
-          dO[i+3] = Math.round(dO[i+3] * (0.55 + 0.45 * smooth));
+          // Keep opacity mostly intact; only soften far edges
+          dO[i+3] = Math.round(dO[i+3] * (0.88 + 0.12 * smooth));
         }
       }
 
@@ -2638,19 +2644,18 @@
       const outCtx = outCanvas.getContext('2d');
       outCtx.putImageData(out, 0, 0);
 
-      // Stamp onto a nice background so it looks like a portrait (transparent edges look odd in circles)
+      // Stamp onto a neutral mid-tone background so semi-transparent edges don't wash out.
       const finalCanvas = document.createElement('canvas');
       finalCanvas.width = size; finalCanvas.height = size;
       const fctx = finalCanvas.getContext('2d');
-      // soft warm backdrop
       const grad = fctx.createLinearGradient(0, 0, size, size);
-      grad.addColorStop(0, '#f8efe2');
-      grad.addColorStop(1, '#efe2cf');
+      grad.addColorStop(0, '#d8c8b4');
+      grad.addColorStop(1, '#cdbba3');
       fctx.fillStyle = grad;
       fctx.fillRect(0, 0, size, size);
       fctx.drawImage(outCanvas, 0, 0);
 
-      return finalCanvas.toDataURL('image/jpeg', 0.86);
+      return finalCanvas.toDataURL('image/jpeg', 0.88);
     }
 
     async function doMerge() {
