@@ -951,6 +951,43 @@
       background: #8ab08a;
       clip-path: polygon(0 100%, 0 60%, 30% 10%, 55% 55%, 75% 25%, 100% 70%, 100% 100%);
     }
+    /* Furniture in room */
+    .room-furniture-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .room-furniture {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      text-align: center;
+      pointer-events: none;
+    }
+    .room-furniture-emoji {
+      font-size: 38px;
+      line-height: 1;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.12));
+    }
+    .room-furniture-label {
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(61,44,34,0.55);
+      background: rgba(255,250,242,0.8);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .food-crumbs {
+      position: absolute;
+      bottom: 35px;
+      right: 95px;
+      font-size: 16px;
+      z-index: 6;
+      opacity: 0.9;
+    }
+
     /* Dogs in room */
     .room-dogs-layer {
       position: absolute;
@@ -1673,13 +1710,14 @@
 
             <div class="rug"></div>
 
-            <div class="bowl-area">
+            <div class="bowl-area" id="bowlArea">
               <div class="bowl">
-                <div class="bowl-food"></div>
+                <div class="bowl-food" id="bowlFood"></div>
               </div>
-              <div class="bowl-label">YUM</div>
+              <div class="bowl-label" id="bowlLabel">YUM</div>
             </div>
 
+            <div class="room-furniture-layer" id="roomFurnitureLayer"></div>
             <div class="room-dogs-layer" id="roomDogsLayer"></div>
 
             <div id="roomEmptyMsg" style="position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); background:rgba(255,250,242,0.92); padding:18px 24px; border-radius:16px; border:1px solid #eadbc8; font-weight:700; color:#6f5f52; text-align:center; box-shadow:0 8px 20px rgba(0,0,0,0.06); z-index:30; max-width:320px; line-height:1.6;">
@@ -1697,8 +1735,19 @@
           </div>
           <div class="panel-body">
             <div class="house-list" id="houseList"></div>
-            <div class="house-tip">
-              <b>How they act:</b> your dogs will wander around, sit, nap, bark, and get excited on their own. Click a dog in the room to pet it and make its day.
+
+            <div style="margin-top:16px; padding-top:16px; border-top:1px solid #eee3d2;">
+              <h3 style="margin:0 0 8px; font-family:'Baloo 2',cursive; font-size:20px; color:#3b2a1f;">Food & furniture</h3>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                <button class="btn btn-secondary" onclick="feedDogs()">🍖 Fill food bowl</button>
+                <button class="btn btn-secondary" onclick="giveTreat()">🦴 Give treat</button>
+              </div>
+              <div id="furnitureControls" style="display:flex; flex-direction:column; gap:10px;"></div>
+              <p style="margin:10px 0 0; font-size:12px; color:#8a786a; line-height:1.7;">Some dogs love certain furniture and some don't. Watch their reactions.</p>
+            </div>
+
+            <div class="house-tip" style="margin-top:14px;">
+              <b>How they act:</b> your dogs wander, nap, play, eat, and react to furniture. Click a dog to pet it.
             </div>
           </div>
         </div>
@@ -1716,14 +1765,19 @@
             </div>
           </div>
           <div class="panel-body">
+            <div style="margin-bottom:12px;">
+              <label class="adopt-label" for="photoDogSelect">Choose a dog (for dog photos)</label>
+              <select class="adopt-select" id="photoDogSelect" style="width:100%;"></select>
+            </div>
             <div class="photo-actions">
-              <button class="btn btn-primary" onclick="takeHousePhoto()">📸 Take house photo</button>
+              <button class="btn btn-primary" onclick="takeDogPhoto()">📸 Take dog photo</button>
+              <button class="btn btn-secondary" onclick="takeHousePhoto()">🏠 Take house photo</button>
               <button class="btn btn-secondary" onclick="document.getElementById('photoUploadInput').click()">🖼️ Add picture</button>
               <input class="hidden-file" id="photoUploadInput" type="file" accept="image/*" onchange="handlePhotoUpload(event)">
             </div>
             <div class="photo-preview-frame" id="photoPreviewFrame">
               <div class="photo-preview-empty" id="photoPreviewEmpty">
-                No photo yet.<br><span style="font-size:13px; font-weight:600;">Take a house photo or add a picture from your device.</span>
+                No photo yet.<br><span style="font-size:13px; font-weight:600;">Take a photo of a dog, take a house photo, or add a picture from your device.</span>
               </div>
               <img id="photoPreviewImg" alt="Photo preview" style="display:none;">
             </div>
@@ -1806,6 +1860,21 @@
     const NAME_POOL_A = ['Biscuit','Mochi','Waffles','Peanut','Noodle','Clover','Pepper','Teddy','Luna','Milo','Coco','Sunny','Poppy','Olive','Maple','Bean','Otis','Daisy','Blue','Pip','Rusty','Honey','Mango','Bodhi','Ziggy'];
     const NAME_POOL_B = ['Fluff','Paws','Snout','Woof','Beans','Tail','Fuzz','Nugget','Muffin','Sprout','Bark','Cheeks','Doodle','Toes','Bug','Whisk','Joy','Goober'];
 
+    const FURNITURE_CATALOG = [
+      { id: 'dogbed', label: 'Dog Bed', emoji: '🛏️', kind: 'cozy' },
+      { id: 'toybox', label: 'Toy Basket', emoji: '🧸', kind: 'play' },
+      { id: 'cushion', label: 'Comfy Cushion', emoji: '🛋️', kind: 'cozy' },
+      { id: 'bone', label: 'Chew Toy', emoji: '🦴', kind: 'play' },
+      { id: 'plant', label: 'House Plant', emoji: '🪴', kind: 'decor' },
+      { id: 'tent', label: 'Puppy Tent', emoji: '⛺', kind: 'cozy' }
+    ];
+
+    const FURNITURE_SLOTS = [
+      { id: 'slot1', label: 'Left spot', x: 0.18, y: 0.84 },
+      { id: 'slot2', label: 'Center spot', x: 0.42, y: 0.88 },
+      { id: 'slot3', label: 'Right spot', x: 0.72, y: 0.86 }
+    ];
+
     const STORAGE_KEY = 'dog-merge-house-v1';
     const PROFILE_PREFIX = 'dog-merge-house-v1:user:';
     const LAST_PLAYER_KEY = 'dog-merge-house-v1:last-player';
@@ -1817,7 +1886,12 @@
       houseIds: [],      // dog ids in house
       merges: 0,
       lastMergeId: null,
-      photos: []         // {id, name, dataUrl, createdAt, source}
+      photos: [],        // {id, name, dataUrl, createdAt, source}
+      house: {
+        furniture: {},   // slotId -> furnitureId
+        bowlFood: 2,     // 0-3
+        lastFedAt: 0
+      }
     };
 
     let selectedA = null;
@@ -1848,12 +1922,19 @@
     function normalizeLoadedState(parsed) {
       const dogs = Array.isArray(parsed?.dogs) ? parsed.dogs : [];
       const known = new Set(dogs.map(d => d.id));
+      const furniture = (parsed?.house && typeof parsed.house.furniture === 'object' && parsed.house.furniture) ? parsed.house.furniture : {};
+      const bowlFood = (parsed?.house && typeof parsed.house.bowlFood === 'number') ? Math.max(0, Math.min(3, parsed.house.bowlFood)) : 2;
       return {
         dogs,
         houseIds: Array.isArray(parsed?.houseIds) ? parsed.houseIds.filter(id => known.has(id)) : [],
         merges: typeof parsed?.merges === 'number' ? parsed.merges : 0,
         lastMergeId: parsed?.lastMergeId || null,
-        photos: Array.isArray(parsed?.photos) ? parsed.photos.filter(p => p && p.dataUrl).slice(0, 40) : []
+        photos: Array.isArray(parsed?.photos) ? parsed.photos.filter(p => p && p.dataUrl).slice(0, 40) : [],
+        house: {
+          furniture: furniture,
+          bowlFood: bowlFood,
+          lastFedAt: typeof parsed?.house?.lastFedAt === 'number' ? parsed.house.lastFedAt : 0
+        }
       };
     }
 
@@ -2114,9 +2195,135 @@
         sleeping: 'Taking a nap',
         barking: 'Barking!',
         sitting: 'Sitting politely',
-        excited: 'Getting pets!'
+        excited: 'Getting pets!',
+        eating: 'Eating',
+        playing: 'Playing'
       };
       return map[action] || 'Hanging out';
+    }
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) - h) + str.charCodeAt(i) | 0;
+      return Math.abs(h);
+    }
+
+    function dogPreference(dog, furnitureId) {
+      // deterministic: -1 dislike, 0 neutral, 1 like
+      const h = hashString((dog.id || '') + '|' + furnitureId);
+      const mod = h % 3;
+      if (mod === 0) return 1;
+      if (mod === 1) return -1;
+      return 0;
+    }
+
+    function getFurnitureInRoom() {
+      const items = [];
+      for (const slot of FURNITURE_SLOTS) {
+        const fid = state.house.furniture && state.house.furniture[slot.id];
+        const f = FURNITURE_CATALOG.find(x => x.id === fid);
+        if (f) items.push({ ...f, slotId: slot.id, xPct: slot.x, yPct: slot.y });
+      }
+      return items;
+    }
+
+    function renderFurnitureControls() {
+      const wrap = document.getElementById('furnitureControls');
+      if (!wrap) return;
+      wrap.innerHTML = FURNITURE_SLOTS.map(slot => {
+        const current = (state.house.furniture && state.house.furniture[slot.id]) || '';
+        const options = [`<option value="">(Empty)</option>`].concat(
+          FURNITURE_CATALOG.map(f => `<option value="${f.id}" ${current === f.id ? 'selected' : ''}>${f.emoji} ${f.label}</option>`)
+        ).join('');
+        return `
+          <label style="display:block;">
+            <div style="font-size:12px; font-weight:800; color:#6f5f52; margin-bottom:4px;">${slot.label}</div>
+            <select class="adopt-select" style="width:100%;" onchange="setFurniture('${slot.id}', this.value)">${options}</select>
+          </label>`;
+      }).join('');
+    }
+
+    function setFurniture(slotId, furnitureId) {
+      if (!state.house.furniture) state.house.furniture = {};
+      if (!furnitureId) delete state.house.furniture[slotId];
+      else state.house.furniture[slotId] = furnitureId;
+      saveState();
+      renderRoomFurniture();
+      showToast(furnitureId ? 'Furniture updated.' : 'Furniture removed.');
+    }
+
+    function renderRoomFurniture() {
+      const layer = document.getElementById('roomFurnitureLayer');
+      if (!layer) return;
+      const room = document.getElementById('roomScene');
+      const w = room.clientWidth || room._lastW || 1100;
+      const h = room.clientHeight || room._lastH || 540;
+      const items = getFurnitureInRoom();
+      layer.innerHTML = items.map(item => {
+        const left = item.xPct * w;
+        const top = item.yPct * h;
+        return `
+          <div class="room-furniture" style="left:${left}px; top:${top}px;">
+            <div class="room-furniture-emoji">${item.emoji}</div>
+            <div class="room-furniture-label">${escapeHtml(item.label)}</div>
+          </div>`;
+      }).join('');
+      updateBowlVisual();
+    }
+
+    function updateBowlVisual() {
+      const food = document.getElementById('bowlFood');
+      const label = document.getElementById('bowlLabel');
+      if (!food || !label) return;
+      const level = Math.max(0, Math.min(3, state.house.bowlFood || 0));
+      food.style.display = level > 0 ? 'block' : 'none';
+      food.style.height = (8 + level * 4) + 'px';
+      label.textContent = level > 0 ? 'YUM' : 'EMPTY';
+    }
+
+    function feedDogs() {
+      state.house.bowlFood = 3;
+      state.house.lastFedAt = Date.now();
+      saveState();
+      updateBowlVisual();
+      // encourage dogs to eat
+      state.houseIds.forEach(id => {
+        const rs = roomDogStates[id];
+        const dog = getDog(id);
+        if (!rs || !dog) return;
+        if (Math.random() < 0.8) {
+          const target = getBowlTarget();
+          rs.targetX = target.x + (Math.random() - 0.5) * 40;
+          rs.targetY = target.y + (Math.random() - 0.5) * 18;
+          rs.action = 'walking';
+          rs.actionUntil = Date.now() + 2500;
+          rs.nextDecision = Date.now() + 2600;
+          rs.intent = 'eat';
+          setBubble(id, randomFrom(['Food!', 'Yum!', 'Dinner time!', '🍖']), 1600);
+        }
+      });
+      showToast('Food bowl filled!');
+    }
+
+    function giveTreat() {
+      state.house.lastFedAt = Date.now();
+      saveState();
+      const ids = state.houseIds.filter(id => getDog(id));
+      if (ids.length === 0) { showToast('No dogs in the house yet.'); return; }
+      ids.forEach(id => {
+        const rs = roomDogStates[id];
+        if (!rs) return;
+        rs.action = 'excited';
+        rs.actionUntil = Date.now() + 1400;
+        rs.nextDecision = Date.now() + 1500;
+        setBubble(id, randomFrom(['Treat!! 🦴', 'Yummy!', 'My favorite!', '*crunch*']), 1600);
+      });
+      showToast('Treats for everyone!');
+    }
+
+    function getBowlTarget() {
+      const b = getRoomBounds();
+      return { x: Math.min(b.maxX - 20, b.w - 140), y: Math.min(b.maxY, b.h * 0.84) };
     }
 
     function renderAll() {
@@ -2125,7 +2332,10 @@
       renderSlots();
       renderResult();
       renderHouseList();
+      renderFurnitureControls();
+      renderRoomFurniture();
       syncRoomDogs();
+      renderPhotoDogSelect();
       renderPhotoLibrary();
     }
     // -------------------------
@@ -2139,7 +2349,7 @@
       document.getElementById('view-' + tab).classList.add('active');
       if (tab === 'house') {
         // Make sure room is laid out before positioning
-        requestAnimationFrame(() => { syncRoomDogs(true); });
+        requestAnimationFrame(() => { renderRoomFurniture(); syncRoomDogs(true); });
       }
     }
 
@@ -2563,7 +2773,7 @@
 
     function ensureRoomState(id) {
       if (roomDogStates[id]) return roomDogStates[id];
-      const spot = randomSpot();
+      const spot = findSpreadOutSpot(id);
       roomDogStates[id] = {
         x: spot.x,
         y: spot.y,
@@ -2575,9 +2785,29 @@
         nextDecision: Date.now() + 1000 + Math.random() * 2000,
         bubble: '',
         bubbleUntil: 0,
-        speed: 28 + Math.random() * 22 // px per second
+        speed: 28 + Math.random() * 22, // px per second
+        intent: null
       };
       return roomDogStates[id];
+    }
+
+    function findSpreadOutSpot(id) {
+      const b = getRoomBounds();
+      let best = { x: b.minX + (b.maxX - b.minX) * 0.5, y: b.minY + (b.maxY - b.minY) * 0.5 };
+      let bestScore = -Infinity;
+      const others = Object.entries(roomDogStates).filter(([k]) => k !== id).map(([,v]) => v);
+      for (let i = 0; i < 18; i++) {
+        const cand = randomSpot();
+        let minD = Infinity;
+        for (const o of others) {
+          const d = Math.hypot(cand.x - o.x, cand.y - o.y);
+          if (d < minD) minD = d;
+        }
+        // prefer spots far from others; if none exist, still ok
+        const score = others.length ? minD : 0;
+        if (score > bestScore) { bestScore = score; best = cand; }
+      }
+      return best;
     }
 
     function placeDogInRoom(id, animateEntry) {
@@ -2665,7 +2895,7 @@
       el.classList.toggle('walking', rs.action === 'walking');
       el.classList.toggle('sleeping', rs.action === 'sleeping');
       el.classList.toggle('barking', rs.action === 'barking');
-      el.classList.toggle('excited', rs.action === 'excited');
+      el.classList.toggle('excited', rs.action === 'excited' || rs.action === 'playing' || rs.action === 'eating');
 
       // bubble
       const bubble = el.querySelector('.speech-bubble');
@@ -2749,27 +2979,99 @@
       });
       showToast('Zoomies time!');
     }
+    function pickFurnitureTarget(dog) {
+      const items = getFurnitureInRoom();
+      if (items.length === 0) return null;
+      // Score furniture by preference
+      const scored = items.map(item => {
+        const pref = dogPreference(dog, item.id);
+        return { item, pref, score: pref + Math.random() * 0.4 };
+      }).sort((a,b) => b.score - a.score);
+      // sometimes go to liked one, sometimes avoid disliked
+      const liked = scored.filter(x => x.pref === 1);
+      const disliked = scored.filter(x => x.pref === -1);
+      if (liked.length && Math.random() < 0.7) return { ...liked[0], mode: 'like' };
+      if (disliked.length && Math.random() < 0.15) return { ...disliked[0], mode: 'dislike' };
+      if (scored.length && Math.random() < 0.25) return { ...scored[0], mode: scored[0].pref === 1 ? 'like' : (scored[0].pref === -1 ? 'dislike' : 'neutral') };
+      return null;
+    }
+
+    function furnitureSpot(item) {
+      const b = getRoomBounds();
+      return { x: b.w * item.xPct, y: b.h * item.yPct - 10 };
+    }
+
     function pickNextAction(id) {
       const rs = roomDogStates[id];
       const dog = getDog(id);
       if (!rs || !dog) return;
 
+      rs.intent = null;
+
+      // If food is available, sometimes go eat
+      if ((state.house.bowlFood || 0) > 0 && Math.random() < 0.35) {
+        const t = getBowlTarget();
+        rs.action = 'walking';
+        rs.targetX = t.x + (Math.random() - 0.5) * 30;
+        rs.targetY = t.y + (Math.random() - 0.5) * 12;
+        rs.actionUntil = Date.now() + 2600;
+        rs.nextDecision = rs.actionUntil + 300;
+        rs.intent = 'eat';
+        setBubble(id, randomFrom(['Snack time!', 'Yum!', 'Food! 🍖']), 1500);
+        const statusEl = document.getElementById('status-' + id);
+        if (statusEl) statusEl.textContent = 'Heading to food';
+        return;
+      }
+
+      // Sometimes react to furniture
+      const furnPick = pickFurnitureTarget(dog);
+      if (furnPick && Math.random() < 0.45) {
+        const spot = furnitureSpot(furnPick.item);
+        if (furnPick.mode === 'dislike') {
+          // Move away / avoid
+          const b = getRoomBounds();
+          rs.action = 'walking';
+          rs.targetX = Math.max(b.minX, Math.min(b.maxX, b.w - spot.x + (Math.random()-0.5)*80));
+          rs.targetY = Math.max(b.minY, Math.min(b.maxY, b.minY + Math.random() * (b.maxY - b.minY)));
+          rs.actionUntil = Date.now() + 2200;
+          rs.nextDecision = rs.actionUntil + 300;
+          setBubble(id, randomFrom([`No thanks, ${furnPick.item.label.toLowerCase()}...`, 'Not my thing.', '*keeps distance*']), 1600);
+          const statusEl = document.getElementById('status-' + id);
+          if (statusEl) statusEl.textContent = `Avoiding ${furnPick.item.label.toLowerCase()}`;
+          return;
+        } else {
+          rs.action = 'walking';
+          rs.targetX = spot.x + (Math.random() - 0.5) * 26;
+          rs.targetY = spot.y + (Math.random() - 0.5) * 14;
+          rs.actionUntil = Date.now() + 2600;
+          rs.nextDecision = rs.actionUntil + 300;
+          rs.intent = furnPick.mode === 'like' ? ('furniture:' + furnPick.item.id) : null;
+          if (furnPick.mode === 'like') {
+            setBubble(id, randomFrom([`I love the ${furnPick.item.label.toLowerCase()}!`, 'Ooh nice!', '*goes to favorite spot*']), 1700);
+          } else {
+            setBubble(id, randomFrom(['Hmm...', '*sniff sniff*']), 1200);
+          }
+          const statusEl = document.getElementById('status-' + id);
+          if (statusEl) statusEl.textContent = `Checking out ${furnPick.item.label.toLowerCase()}`;
+          return;
+        }
+      }
+
       const roll = Math.random();
       let action;
-      if (roll < 0.30) action = 'walking';
-      else if (roll < 0.50) action = 'idle';
-      else if (roll < 0.65) action = 'sitting';
+      if (roll < 0.34) action = 'walking';
+      else if (roll < 0.52) action = 'idle';
+      else if (roll < 0.66) action = 'sitting';
       else if (roll < 0.82) action = 'sleeping';
       else action = 'barking';
 
       rs.action = action;
 
       if (action === 'walking') {
-        const spot = randomSpot();
+        const spot = findSpreadOutSpot(id);
         rs.targetX = spot.x;
         rs.targetY = spot.y;
         rs.actionUntil = Date.now() + 2500 + Math.random() * 3000;
-        // sometimes say something while walking
         if (Math.random() < 0.25) {
           setBubble(id, randomFrom(['*sniff sniff*', 'patrol time', 'brb', '*trots*']), 1600);
         }
@@ -2794,7 +3096,6 @@
       }
 
       rs.nextDecision = rs.actionUntil + 200 + Math.random() * 800;
-
       const statusEl = document.getElementById('status-' + id);
       if (statusEl) statusEl.textContent = actionLabel(action);
     }
@@ -2825,10 +3126,12 @@
           }
         }
 
-        // If excited expired, go idle
-        if (rs.action === 'excited' && now >= rs.actionUntil) {
+        // If excited/eating/playing expired, go idle
+        if ((rs.action === 'excited' || rs.action === 'eating' || rs.action === 'playing') && now >= rs.actionUntil) {
           rs.action = 'idle';
-          rs.nextDecision = now + 600;
+          rs.nextDecision = now + 500 + Math.random() * 800;
+          const statusEl = document.getElementById('status-' + id);
+          if (statusEl) statusEl.textContent = actionLabel('idle');
         }
 
         // Movement
@@ -2844,11 +3147,47 @@
             if (Math.abs(dx) > 1) rs.dir = dx < 0 ? -1 : 1;
           } else {
             // arrived
-            rs.action = 'idle';
-            rs.actionUntil = now + 1000 + Math.random() * 1500;
-            rs.nextDecision = rs.actionUntil;
-            const statusEl = document.getElementById('status-' + id);
-            if (statusEl) statusEl.textContent = actionLabel('idle');
+            if (rs.intent === 'eat' && (state.house.bowlFood || 0) > 0) {
+              rs.action = 'eating';
+              rs.actionUntil = now + 2200 + Math.random() * 1200;
+              rs.nextDecision = rs.actionUntil + 400;
+              state.house.bowlFood = Math.max(0, (state.house.bowlFood || 0) - 1);
+              saveState();
+              updateBowlVisual();
+              setBubble(id, randomFrom(['*nom nom*', 'Yummy!', 'So good!', '*munch*']), 1800);
+              const statusEl = document.getElementById('status-' + id);
+              if (statusEl) statusEl.textContent = actionLabel('eating');
+              rs.intent = null;
+            } else if (rs.intent && rs.intent.startsWith('furniture:')) {
+              const fid = rs.intent.split(':')[1];
+              const item = FURNITURE_CATALOG.find(f => f.id === fid);
+              const pref = item ? dogPreference(getDog(id), fid) : 0;
+              if (pref === 1 && item && item.kind === 'cozy') {
+                rs.action = 'sleeping';
+                rs.actionUntil = now + 3200 + Math.random() * 2200;
+                rs.nextDecision = rs.actionUntil + 400;
+                setBubble(id, randomFrom(['Comfy...', 'My spot!', 'zzz...']), 1800);
+              } else if (pref === 1 && item && item.kind === 'play') {
+                rs.action = 'playing';
+                rs.actionUntil = now + 2200 + Math.random() * 1500;
+                rs.nextDecision = rs.actionUntil + 400;
+                setBubble(id, randomFrom(['So fun!', '*play play*', 'Wheee!']), 1600);
+              } else {
+                rs.action = 'idle';
+                rs.actionUntil = now + 1200 + Math.random() * 1200;
+                rs.nextDecision = rs.actionUntil + 300;
+              }
+              const statusEl = document.getElementById('status-' + id);
+              if (statusEl) statusEl.textContent = actionLabel(rs.action);
+              rs.intent = null;
+            } else {
+              rs.action = 'idle';
+              rs.actionUntil = now + 1000 + Math.random() * 1500;
+              rs.nextDecision = rs.actionUntil;
+              const statusEl = document.getElementById('status-' + id);
+              if (statusEl) statusEl.textContent = actionLabel('idle');
+              rs.intent = null;
+            }
           }
         }
 
@@ -2860,14 +3199,46 @@
         if (rs.bubble && now >= rs.bubbleUntil) {
           rs.bubble = '';
         }
-
-        // Render DOM only when house is visible
-        if (houseVisible) {
-          renderRoomDog(id);
-        }
       });
 
-      if (houseVisible) sortRoomDogs();
+      // Separation pass: keep dogs from squishing into the same spot
+      for (let iter = 0; iter < 2; iter++) {
+        for (let i = 0; i < ids.length; i++) {
+          const a = roomDogStates[ids[i]];
+          if (!a) continue;
+          for (let j = i + 1; j < ids.length; j++) {
+            const bState = roomDogStates[ids[j]];
+            if (!bState) continue;
+            let dx = bState.x - a.x;
+            let dy = bState.y - a.y;
+            let dist = Math.hypot(dx, dy);
+            const minDist = 92; // personal space
+            if (dist === 0) { dx = (Math.random() - 0.5) || 1; dy = (Math.random() - 0.5) || 0.5; dist = Math.hypot(dx,dy); }
+            if (dist < minDist) {
+              const push = (minDist - dist) / 2;
+              const ux = dx / dist;
+              const uy = dy / dist;
+              a.x -= ux * push;
+              a.y -= uy * push * 0.6; // a bit less vertical push
+              bState.x += ux * push;
+              bState.y += uy * push * 0.6;
+            }
+          }
+        }
+        // clamp after separation
+        ids.forEach(id => {
+          const rs = roomDogStates[id];
+          if (!rs) return;
+          rs.x = Math.max(b.minX, Math.min(b.maxX, rs.x));
+          rs.y = Math.max(b.minY, Math.min(b.maxY, rs.y));
+        });
+      }
+
+      // Render DOM only when house is visible
+      if (houseVisible) {
+        ids.forEach(id => renderRoomDog(id));
+        sortRoomDogs();
+      }
     }
 
     // Handle resize
@@ -2882,6 +3253,7 @@
         rs.targetY = Math.max(b.minY, Math.min(b.maxY, rs.targetY));
       });
       if (document.getElementById('view-house').classList.contains('active')) {
+        renderRoomFurniture();
         syncRoomDogs(true);
       }
     });
@@ -2964,6 +3336,100 @@
       if (!photo) return;
       const safe = (photo.name || 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       downloadDataUrl(photo.dataUrl, `${safe || 'photo'}.jpg`);
+    }
+
+    function renderPhotoDogSelect() {
+      const sel = document.getElementById('photoDogSelect');
+      if (!sel) return;
+      const dogs = state.dogs.slice().sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
+      if (dogs.length === 0) {
+        sel.innerHTML = '<option value="">No dogs yet</option>';
+        return;
+      }
+      const current = sel.value;
+      sel.innerHTML = dogs.map(d => `<option value="${d.id}">${escapeHtml(d.name)} (${escapeHtml(d.breedLabel)})</option>`).join('');
+      if (current && dogs.some(d => d.id === current)) sel.value = current;
+    }
+
+    async function takeDogPhoto() {
+      const sel = document.getElementById('photoDogSelect');
+      const dog = getDog(sel ? sel.value : null) || state.dogs[0];
+      if (!dog) { showToast('No dog to photograph yet.'); return; }
+      try {
+        const dataUrl = await renderDogPhotoCard(dog);
+        setPhotoPreview(dataUrl, `${dog.name} photo`, 'dog');
+        showToast(`Photo of ${dog.name} taken!`);
+      } catch (e) {
+        console.error(e);
+        showToast('Could not take that dog photo.');
+      }
+    }
+
+    async function renderDogPhotoCard(dog) {
+      const w = 1000, h = 1000;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // background
+      const bg = ctx.createLinearGradient(0,0,w,h);
+      bg.addColorStop(0, '#fbf2e3');
+      bg.addColorStop(1, '#eadfca');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0,0,w,h);
+
+      // soft decorative circles
+      ctx.fillStyle = 'rgba(224,122,79,0.08)';
+      ctx.beginPath(); ctx.arc(140, 140, 180, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(127,163,122,0.10)';
+      ctx.beginPath(); ctx.arc(860, 820, 220, 0, Math.PI*2); ctx.fill();
+
+      // photo frame
+      const frameX = 150, frameY = 150, frameW = 700, frameH = 620;
+      ctx.fillStyle = '#fffaf2';
+      roundedRect(ctx, frameX-18, frameY-18, frameW+36, frameH+36, 28);
+      ctx.fill();
+      ctx.strokeStyle = '#eadbc6';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // dog image
+      try {
+        const img = await loadImage(dog.image);
+        ctx.save();
+        roundedRect(ctx, frameX, frameY, frameW, frameH, 18);
+        ctx.clip();
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const scale = Math.max(frameW / iw, frameH / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        ctx.drawImage(img, frameX + (frameW - dw)/2, frameY + (frameH - dh)/2, dw, dh);
+        ctx.restore();
+      } catch (e) {
+        ctx.fillStyle = '#efe5d6';
+        roundedRect(ctx, frameX, frameY, frameW, frameH, 18); ctx.fill();
+      }
+
+      // name + breed
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#3b2a1f';
+      ctx.font = 'bold 56px "Baloo 2", Nunito, sans-serif';
+      ctx.fillText(dog.name, w/2, 845);
+      ctx.fillStyle = '#7a6558';
+      ctx.font = '700 28px Nunito, sans-serif';
+      ctx.fillText(dog.breedLabel, w/2, 890);
+
+      // little paw stamp
+      ctx.font = '34px sans-serif';
+      ctx.fillText('🐾', w/2, 950);
+
+      // footer
+      ctx.fillStyle = 'rgba(61,44,34,0.45)';
+      ctx.font = '700 20px Nunito, sans-serif';
+      ctx.fillText('Dog Merge House', w/2, 975);
+
+      return canvas.toDataURL('image/jpeg', 0.9);
     }
 
     function renderPhotoLibrary() {
@@ -3292,7 +3758,7 @@
     }
 
     function resetGameState() {
-      state = { dogs: [], houseIds: [], merges: 0, lastMergeId: null, photos: [] };
+      state = { dogs: [], houseIds: [], merges: 0, lastMergeId: null, photos: [], house: { furniture: {}, bowlFood: 2, lastFedAt: 0 } };
       selectedA = null;
       selectedB = null;
       activeFilter = 'all';
