@@ -2092,6 +2092,220 @@
       return apis.length ? randomFrom(apis) : null;
     }
 
+    // -------------------------
+    // Merged portrait (blend the dogs, not the backgrounds)
+    // -------------------------
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Image load failed'));
+        img.src = url;
+      });
+    }
+
+    function drawCover(ctx, img, size) {
+      const sw = img.naturalWidth || img.width;
+      const sh = img.naturalHeight || img.height;
+      const scale = Math.max(size / sw, size / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      // bias slightly upward (dog faces are often a bit above center)
+      const dx = (size - dw) / 2;
+      const dy = (size - dh) / 2 - dh * 0.03;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function sampleBorderColor(data, w, h) {
+      // Average color from border pixels to estimate background
+      let r = 0, g = 0, b = 0, n = 0;
+      const step = 2;
+      const pick = (x, y) => {
+        const i = (y * w + x) * 4;
+        r += data[i]; g += data[i+1]; b += data[i+2]; n++;
+      };
+      for (let x = 0; x < w; x += step) { pick(x, 0); pick(x, h-1); pick(x, Math.min(h-1, 2)); pick(x, Math.max(0, h-3)); }
+      for (let y = 0; y < h; y += step) { pick(0, y); pick(w-1, y); pick(Math.min(w-1,2), y); pick(Math.max(0, w-3), y); }
+      return { r: r/n, g: g/n, b: b/n };
+    }
+
+    function colorDist(r1,g1,b1, r2,g2,b2) {
+      const dr = r1-r2, dg = g1-g2, db = b1-b2;
+      return Math.sqrt(dr*dr + dg*dg + db*db);
+    }
+
+    function buildForegroundMask(data, w, h) {
+      // Returns Float32Array alpha mask (0..1) estimating "dog" vs background
+      const bg = sampleBorderColor(data, w, h);
+      const mask = new Float32Array(w * h);
+      const maxDist = 140; // distance at which we consider fully foreground
+      const minDist = 28;  // distance considered background
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const d = colorDist(data[i], data[i+1], data[i+2], bg.r, bg.g, bg.b);
+          let a;
+          if (d <= minDist) a = 0;
+          else if (d >= maxDist) a = 1;
+          else a = (d - minDist) / (maxDist - minDist);
+          // soften edges
+          a = a * a * (3 - 2 * a);
+
+          // center bias: keep more of the center (where the dog usually is), fade corners more
+          const nx = (x / (w - 1)) * 2 - 1;
+          const ny = (y / (h - 1)) * 2 - 1;
+          const radial = Math.sqrt(nx*nx + ny*ny);
+          const centerBias = radial < 0.55 ? 1 : Math.max(0, 1 - (radial - 0.55) / 0.55);
+          const centerBoost = 0.25 + 0.75 * centerBias;
+
+          // If it's very different from bg, keep it even near edge; if borderline, rely on center
+          // Floor: always keep a soft center area so the dog's face/body isn't lost
+          const centerFloor = radial < 0.5 ? 0.55 : Math.max(0, 0.55 * (1 - (radial - 0.5) / 0.4));
+          const finalA = Math.max(a * centerBoost, a * 0.55, centerFloor * 0.6);
+          mask[y * w + x] = Math.max(0, Math.min(1, finalA));
+        }
+      }
+
+      // Simple blur pass to smooth mask edges
+      return blurMask(mask, w, h, 2);
+    }
+
+    function blurMask(mask, w, h, radius) {
+      const out = new Float32Array(mask.length);
+      const tmp = new Float32Array(mask.length);
+      const r = radius;
+      const kernelSize = r * 2 + 1;
+      // horizontal
+      for (let y = 0; y < h; y++) {
+        let sum = 0;
+        for (let k = -r; k <= r; k++) {
+          const x = Math.min(w-1, Math.max(0, k));
+          sum += mask[y*w + x];
+        }
+        for (let x = 0; x < w; x++) {
+          tmp[y*w + x] = sum / kernelSize;
+          const xRemove = Math.max(0, x - r);
+          const xAdd = Math.min(w-1, x + r + 1);
+          sum += mask[y*w + xAdd] - mask[y*w + xRemove];
+        }
+      }
+      // vertical
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let k = -r; k <= r; k++) {
+          const y = Math.min(h-1, Math.max(0, k));
+          sum += tmp[y*w + x];
+        }
+        for (let y = 0; y < h; y++) {
+          out[y*w + x] = sum / kernelSize;
+          const yRemove = Math.max(0, y - r);
+          const yAdd = Math.min(h-1, y + r + 1);
+          sum += tmp[yAdd*w + x] - tmp[yRemove*w + x];
+        }
+      }
+      return out;
+    }
+
+    async function createMergedPortrait(imageA, imageB) {
+      const size = 448;
+      const [imgA, imgB] = await Promise.all([loadImage(imageA), loadImage(imageB)]);
+
+      const canvasA = document.createElement('canvas');
+      canvasA.width = size; canvasA.height = size;
+      const ctxA = canvasA.getContext('2d');
+      drawCover(ctxA, imgA, size);
+
+      const canvasB = document.createElement('canvas');
+      canvasB.width = size; canvasB.height = size;
+      const ctxB = canvasB.getContext('2d');
+      drawCover(ctxB, imgB, size);
+
+      const dataA = ctxA.getImageData(0, 0, size, size);
+      const dataB = ctxB.getImageData(0, 0, size, size);
+      const maskA = buildForegroundMask(dataA.data, size, size);
+      const maskB = buildForegroundMask(dataB.data, size, size);
+
+      const out = ctxA.createImageData(size, size);
+      const dA = dataA.data;
+      const dB = dataB.data;
+      const dO = out.data;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const p = y * size + x;
+          const i = p * 4;
+
+          // Blend factor: keep it mostly even so it feels like one merged dog,
+          // with a gentle spatial variation so features mix naturally.
+          const nx = x / (size - 1);
+          const ny = y / (size - 1);
+          const wiggle = (nx - 0.5) * 0.18 + (ny - 0.5) * 0.08;
+          const mix = Math.max(0.35, Math.min(0.65, 0.5 + wiggle));
+
+          const aA = maskA[p];
+          const aB = maskB[p];
+
+          // Where both look like foreground, blend them. Where only one is foreground, show it.
+          let wA = aA * (1 - mix);
+          let wB = aB * mix;
+          let alpha = Math.max(aA, aB);
+
+          // If both have strong foreground, make a true blend (more merged look)
+          const both = Math.min(aA, aB);
+          if (both > 0.2) {
+            // balanced blend in foreground areas (the dog), not the background
+            wA = aA * 0.52;
+            wB = aB * 0.48;
+            alpha = Math.min(1, Math.max(aA, aB) * 0.85 + both * 0.45);
+          }
+
+          const total = wA + wB + 0.0001;
+          const rOut = (dA[i] * wA + dB[i] * wB) / total;
+          const gOut = (dA[i+1] * wA + dB[i+1] * wB) / total;
+          const bOut = (dA[i+2] * wA + dB[i+2] * wB) / total;
+
+          // slight warm unify
+          dO[i]   = Math.min(255, rOut * 1.02);
+          dO[i+1] = Math.min(255, gOut * 1.01);
+          dO[i+2] = Math.min(255, bOut * 0.99);
+          dO[i+3] = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
+        }
+      }
+
+      // Add a soft transparent vignette so background leftovers fade out
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const nx = (x / (size - 1)) * 2 - 1;
+          const ny = (y / (size - 1)) * 2 - 1;
+          const r = Math.sqrt(nx*nx + ny*ny);
+          const vignette = r < 0.72 ? 1 : Math.max(0, 1 - (r - 0.72) / 0.38);
+          const smooth = vignette * vignette * (3 - 2 * vignette);
+          dO[i+3] = Math.round(dO[i+3] * (0.55 + 0.45 * smooth));
+        }
+      }
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = size; outCanvas.height = size;
+      const outCtx = outCanvas.getContext('2d');
+      outCtx.putImageData(out, 0, 0);
+
+      // Stamp onto a nice background so it looks like a portrait (transparent edges look odd in circles)
+      const finalCanvas = document.createElement('canvas');
+      finalCanvas.width = size; finalCanvas.height = size;
+      const fctx = finalCanvas.getContext('2d');
+      // soft warm backdrop
+      const grad = fctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#f8efe2');
+      grad.addColorStop(1, '#efe2cf');
+      fctx.fillStyle = grad;
+      fctx.fillRect(0, 0, size, size);
+      fctx.drawImage(outCanvas, 0, 0);
+
+      return finalCanvas.toDataURL('image/jpeg', 0.86);
+    }
+
     async function doMerge() {
       const a = getDog(selectedA);
       const b = getDog(selectedB);
@@ -2102,33 +2316,36 @@
       btn.disabled = true;
       btn.textContent = 'Merging...';
 
-      // Pick a source breed for a fresh real photo (one parent lineage)
-      const apiA = sourceBreedApi(a);
-      const apiB = sourceBreedApi(b);
-      const chosenApi = randomFrom([apiA, apiB].filter(Boolean)) || apiA || apiB || null;
-
-      let image = Math.random() < 0.5 ? a.image : b.image; // fallback
-      if (chosenApi) {
-        try {
-          image = await fetchBreedImage(chosenApi);
-        } catch (e) {
-          // fallback to one of the parent photos
-          image = Math.random() < 0.5 ? a.image : b.image;
-        }
-      }
-
       const name = blendNames(a.name, b.name);
       const breedLabel = blendBreedLabels(a.breedLabel, b.breedLabel);
+
+      // Create an actual merged portrait from the two parent dog photos.
+      let mergedImage = null;
+      try {
+        mergedImage = await createMergedPortrait(a.image, b.image);
+      } catch (e) {
+        console.warn('Portrait merge failed, using fallback', e);
+      }
+
+      // Fallback: pick one parent's photo if canvas merge fails (e.g. CORS/tained canvas)
+      let image = mergedImage;
+      if (!image) {
+        image = Math.random() < 0.5 ? a.image : b.image;
+      }
+
       const dog = {
         id: uid(),
         name: name,
         breedLabel: breedLabel,
-        breedApi: chosenApi,
+        breedApi: null,
         image: image,
+        mergedImage: mergedImage || null,
         parentA: a.id,
         parentB: b.id,
         parentNameA: a.name,
         parentNameB: b.name,
+        parentImageA: a.image,
+        parentImageB: b.image,
         isMerge: true,
         createdAt: Date.now()
       };
@@ -2150,8 +2367,6 @@
       renderAll();
 
       btn.textContent = originalText;
-      // renderAll will re-disable merge button based on slots
-
       showToast(`You created a new dog: ${dog.name}!`);
       burstConfetti();
     }
